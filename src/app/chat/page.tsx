@@ -83,6 +83,7 @@ export default function Chat() {
 
   return (
     <Shell>
+      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col lg:mx-auto lg:min-h-[calc(100dvh-5rem)] lg:max-w-2xl">
       <div className="flex justify-center">
         <Boo moment={thinking ? "thinking" : messages.length > 1 ? "explaining" : "greeting"} size={130} />
       </div>
@@ -110,19 +111,19 @@ export default function Chat() {
 
       <div className="mt-5 flex flex-col gap-2">
         {SUGGESTIONS.map((s) => (
-          <button key={s} type="button" onClick={() => ask(s)} disabled={thinking} className="min-h-12 rounded-2xl border-2 border-surface px-4 text-left font-semibold text-primary-dark transition active:translate-y-0.5 disabled:opacity-50">
+          <button key={s} type="button" onClick={() => ask(s)} disabled={thinking} className="min-h-12 rounded-2xl border-2 border-surface bg-white px-4 text-left font-semibold text-primary-dark transition active:translate-y-0.5 disabled:opacity-50">
             {s}
           </button>
         ))}
       </div>
-      <div ref={end} className="h-24" />
+      <div ref={end} className="h-4" />
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           ask(input);
         }}
-        className="fixed inset-x-0 bottom-16 mx-auto flex w-full max-w-md gap-2 border-t border-surface bg-white p-3"
+        className="sticky bottom-16 -mx-5 mt-auto -mb-8 flex gap-2 border-t border-surface bg-white p-3 lg:bottom-4 lg:mx-0 lg:mb-0 lg:rounded-2xl lg:border"
       >
         <label className="flex-1">
           <span className="sr-only">부에게 질문하기</span>
@@ -132,6 +133,7 @@ export default function Chat() {
           보내기
         </button>
       </form>
+      </div>
     </Shell>
   );
 }

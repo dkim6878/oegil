@@ -73,6 +73,8 @@ export default function Forfeit() {
 
   return (
     <Shell>
+      <div className="lg:grid lg:grid-cols-[22rem_1fr] lg:items-start lg:gap-10">
+      <div className="lg:sticky lg:top-10 lg:-m-1 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:p-1">
       <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">
         어떤 과목을
         <br />
@@ -93,14 +95,16 @@ export default function Forfeit() {
         </details>
       )}
 
+      </div>
+      <div>
       {!p && (
-        <div className="mt-8">
+        <div className="mt-8 lg:mt-0">
           <Boo moment="thinking" size={96} bubbleSide="right" bubble="과목을 고르면 신청하기 전에 달라지는 걸 보여 드릴게요." />
         </div>
       )}
 
       {p && (
-        <motion.div key={p.course.id} aria-live="polite" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-8 flex flex-col gap-3">
+        <motion.div key={p.course.id} aria-live="polite" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-8 flex flex-col gap-3 lg:mt-0">
           <Boo moment={!p.eligible || worse ? "problem" : "explaining"} size={!p.eligible || worse ? 150 : 96} bubble={headline ?? undefined} bubbleSide={!p.eligible || worse ? "bottom" : "right"} />
 
           <Card>
@@ -198,6 +202,8 @@ export default function Forfeit() {
           <p className="text-sm leading-relaxed text-ink-soft">미리 보기일 뿐, 실제 신청은 되지 않아요. 최종 판단은 학교 공지와 담당 부서 안내를 따라 주세요.</p>
         </motion.div>
       )}
+      </div>
+      </div>
     </Shell>
   );
 }

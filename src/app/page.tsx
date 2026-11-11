@@ -48,20 +48,22 @@ export default function Onboarding() {
 
   if (step === 0) {
     return (
-      <main className="flex flex-1 flex-col px-6 pt-14 pb-8">
-        <p className="text-lg font-extrabold tracking-tight text-primary">외길</p>
-        <h1 className="mt-3 text-[34px] leading-[1.2] font-extrabold tracking-tight">
+      <main className="flex flex-1 flex-col px-6 pt-14 pb-8 lg:mx-auto lg:grid lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-12 lg:py-10">
+        <div className="lg:col-start-1 lg:row-start-1">
+        <p className="text-lg font-extrabold tracking-tight text-primary lg:text-2xl">외길</p>
+        <h1 className="mt-3 text-[34px] leading-[1.2] font-extrabold tracking-tight lg:mt-6 lg:text-6xl lg:leading-[1.15]">
           선택하기 전에,
           <br />
           결과부터 봐요
         </h1>
-        <p className="mt-4 text-lg leading-relaxed text-ink-soft">
+        <p className="mt-4 text-lg leading-relaxed text-ink-soft lg:mt-6 lg:text-xl">
           학점포기 같은 선택이 내 졸업과 장학금에 어떤 영향을 주는지 미리 보여 드려요.
         </p>
-        <div className="flex flex-1 items-center justify-center py-8">
+        </div>
+        <div className="flex flex-1 items-center justify-center py-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-[3rem] lg:bg-surface-soft lg:py-24">
           <Boo moment="greeting" size={220} bubble="안녕하세요, 부예요. 1분이면 끝나요!" />
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:mt-10 lg:max-w-sm">
           {saved ? (
             <Link href="/results" className={btnPrimary}>
               이어서 보기
@@ -82,7 +84,7 @@ export default function Onboarding() {
 
   if (step > STEPS) {
     return (
-      <main className="relative flex flex-1 flex-col items-center justify-center gap-8 px-6 py-10 text-center">
+      <main className="relative flex flex-1 flex-col items-center justify-center gap-8 px-6 py-10 text-center lg:mx-auto lg:max-w-xl">
         <Confetti />
         <Boo moment="good" size={220} />
         <div>
@@ -107,7 +109,7 @@ export default function Onboarding() {
   const q = questions[step - 1];
 
   return (
-    <main className="flex flex-1 flex-col px-6 pt-5 pb-8">
+    <main className="flex flex-1 flex-col px-6 pt-5 pb-8 lg:mx-auto lg:my-10 lg:min-h-[40rem] lg:w-full lg:max-w-xl lg:flex-none lg:self-center lg:rounded-3xl lg:border lg:border-surface lg:p-10">
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => setStep(step - 1)} aria-label="이전으로" className="-ml-3 flex h-11 w-11 items-center justify-center rounded-full text-2xl">
           ‹

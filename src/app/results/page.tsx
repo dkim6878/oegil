@@ -33,6 +33,8 @@ export default function Results() {
 
   return (
     <Shell>
+      <div className="lg:grid lg:grid-cols-[1fr_22rem] lg:items-end lg:gap-12">
+      <div>
       <p className="text-sm font-bold text-ink-soft">
         {profile.entryYear % 100}학번 · {profile.major}
         {profile.doubleMajor && ` · 이중전공 ${profile.doubleMajor}`}
@@ -63,6 +65,7 @@ export default function Results() {
         </p>
       )}
 
+      </div>
       <div className="mt-6">
         <Boo
           moment={missing.length ? "explaining" : "good"}
@@ -71,9 +74,10 @@ export default function Results() {
           bubble={missing.length ? `꼭 들어야 하는 과목이 ${missing.length}개 남았어요. 같이 챙겨 봐요.` : "필수 과목은 다 들었어요. 잘하고 있어요!"}
         />
       </div>
+      </div>
 
       <h2 className="mt-8 mb-3 text-xl font-extrabold">졸업요건</h2>
-      <div className="flex flex-col gap-3">
+      <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
         {items.slice(1).map((item) => (
           <Card key={item.key}>
             <div className="flex items-start justify-between gap-3">
@@ -91,6 +95,8 @@ export default function Results() {
         ))}
       </div>
 
+      <div className="lg:grid lg:grid-cols-2 lg:gap-6">
+      <div>
       <h2 className="mt-8 mb-3 text-xl font-extrabold">학점포기, 신청 전에 미리 보기</h2>
       <Card className="bg-primary-tint">
         <p className="leading-relaxed">과목을 포기하면 졸업요건과 장학금이 어떻게 달라지는지 나란히 보여 드려요.</p>
@@ -99,6 +105,8 @@ export default function Results() {
         </Link>
       </Card>
 
+      </div>
+      <div>
       <h2 className="mt-8 mb-3 text-xl font-extrabold">맞춤 장학금</h2>
       <Card>
         <div className="flex items-start justify-between gap-3">
@@ -108,6 +116,9 @@ export default function Results() {
         <p className="mt-2 leading-relaxed">거주지·성적 조건은 맞아요. 소득구간을 입력하면 판정할 수 있어요.</p>
         <p className="mt-2 text-sm text-ink-soft">화면 설명용 가상 공고예요. 실제 공고는 팀이 검수한 뒤에 보여 드려요.</p>
       </Card>
+
+      </div>
+      </div>
 
       <p className="mt-8 text-sm leading-relaxed text-ink-soft">
         시제품이라 교양 과목과 예시 학생의 수강 내역은 가상이에요. 팀이 확인하지 않은 규정은 판정하지 않고 &lsquo;확인 필요&rsquo;로 보여 드려요.

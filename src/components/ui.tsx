@@ -115,8 +115,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   return (
     <>
-      <main className="flex-1 px-5 pt-6 pb-8">{children}</main>
-      <nav aria-label="주요 메뉴" className="sticky bottom-0 grid grid-cols-3 border-t border-surface bg-white/95 backdrop-blur">
+      <main className="min-w-0 flex-1 px-5 pt-6 pb-8 lg:bg-surface-soft lg:px-12 lg:py-10">
+        <div className="mx-auto w-full lg:max-w-5xl">{children}</div>
+      </main>
+      <nav aria-label="주요 메뉴" className="sticky bottom-0 grid grid-cols-3 border-t border-surface bg-white/95 backdrop-blur lg:top-0 lg:order-first lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:gap-1 lg:border-t-0 lg:border-r lg:p-4"
+      >
+        <Link href="/" className="mb-4 hidden min-h-11 items-center px-4 text-2xl font-extrabold tracking-tight text-primary lg:flex">
+          외길
+        </Link>
         {TABS.map((t) => {
           const active = path === t.href;
           return (
@@ -124,7 +130,7 @@ export function Shell({ children }: { children: ReactNode }) {
               key={t.href}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-bold ${active ? "text-primary" : "text-ink-soft"}`}
+              className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-bold lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-4 lg:text-base ${active ? "text-primary lg:bg-primary-tint" : "text-ink-soft"}`}
             >
               <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={active ? 2.6 : 2} strokeLinecap="round" strokeLinejoin="round">
                 <path d={t.icon} />
@@ -133,6 +139,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
+        <p className="mt-auto hidden px-4 text-sm leading-relaxed text-ink-soft lg:block">입력한 내용은 이 기기에만 저장돼요.</p>
       </nav>
     </>
   );
@@ -141,7 +148,7 @@ export function Shell({ children }: { children: ReactNode }) {
 /** 프로필이 없을 때 보여주는 빈 화면 */
 export function NoProfile() {
   return (
-    <div className="flex flex-col items-center gap-6 pt-16 text-center">
+    <div className="flex flex-col items-center gap-6 pt-16 text-center lg:mx-auto lg:max-w-sm">
       <Boo moment="empty" size={180} bubble="아직 입력한 내용이 없어요. 같이 시작해 볼까요?" />
       <Link href="/" className={btnPrimary}>
         내 정보 입력하기

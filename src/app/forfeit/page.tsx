@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { Boo } from "@/components/Boo";
-import { btnPrimary, Card, Compare, Icon, NoProfile, Ring, Sheet, Shell, SourceLine, StatusBadge, Story, Term, type IconName, type Slide } from "@/components/ui";
+import { btnPrimary, Card, Compare, Icon, NoProfile, Ring, Sheet, Shell, SourceLine, StatusBadge, Story, Term, useWide, type IconName, type Slide } from "@/components/ui";
 import { courseType, CURRICULUM } from "@/lib/data";
 import { CAMPUS_LINES, nationalText, STATUS_LABEL } from "@/lib/explain";
 import { useProfile } from "@/lib/profile";
 import { FORFEIT_CAP, forfeitPreview, isRequired, lastSemester, type CatalogCourse, type Status, type TakenCourse } from "@/lib/rules";
 
 // 위: 직전 학기 과목이 동그라미로 한 줄. 과목을 고르면 결론이 게시물 한 장으로 나오고,
-// 자세한 내용은 스토리처럼 한 장씩 넘겨 봐요.
+// 자세한 내용은 스토리처럼 한 장씩 넘겨 봐요. 넓은 화면에서는 네 장을 옆에 한꺼번에 펼쳐 보여줘요.
 
 type Row = CatalogCourse & TakenCourse;
 
@@ -18,6 +18,7 @@ const STATUS_TEXT: Record<Status, string> = { ok: "text-ok", warn: "text-warn", 
 
 export default function Forfeit() {
   const profile = useProfile();
+  const wide = useWide();
   const [selected, setSelected] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [story, setStory] = useState<number | null>(null);
@@ -167,7 +168,9 @@ export default function Forfeit() {
   );
 
   return (
-    <Shell>
+    <Shell wide>
+      <div className="xl:grid xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start xl:gap-10">
+      <div>
       <h1 className="text-[28px] leading-tight font-extrabold">포기하면 뭐가 달라질까요?</h1>
       <p className="mt-2 leading-relaxed text-ink-soft">
         <Term word="학점포기가 뭐예요?">
@@ -200,7 +203,7 @@ export default function Forfeit() {
         </ul>
       </section>
 
-      {!p && (
+      {!p && !wide && (
         <Card className="mt-6 flex flex-col items-center gap-4 py-8 text-center">
           <Boo moment="thinking" size={130} />
           <p className="text-lg leading-relaxed">과목을 고르면 신청하기 전에 달라지는 걸 보여 드릴게요.</p>
@@ -225,6 +228,8 @@ export default function Forfeit() {
           </div>
 
           <div className="p-4">
+            {!wide && (
+            <>
             <ul className="grid grid-cols-4 gap-1">
               {topics.map((t, n) => (
                 <li key={t.label}>
@@ -247,10 +252,41 @@ export default function Forfeit() {
               하나씩 넘겨 보기
               <Icon name="arrowRight" />
             </button>
-            <p className="mt-4 text-sm leading-relaxed text-ink-soft">미리 보기일 뿐, 실제 신청은 되지 않아요. 최종 판단은 학교 공지와 담당 부서 안내를 따라 주세요.</p>
+            </>
+            )}
+            <p className="mt-4 text-sm xl:mt-0 leading-relaxed text-ink-soft">미리 보기일 뿐, 실제 신청은 되지 않아요. 최종 판단은 학교 공지와 담당 부서 안내를 따라 주세요.</p>
           </div>
         </Card>
       )}
+
+      </div>
+
+      {/* 넓은 화면: 스토리 네 장을 한꺼번에 펼쳐요 */}
+      {wide && (
+        <section aria-label="자세한 내용" className="grid grid-cols-2 items-start gap-4">
+          {slides.map((sl, n) => (
+            <Card key={sl.key}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold">{sl.title}</h2>
+                <Icon name={STATUS_ICON[topics[n].status]} className={`h-6 w-6 shrink-0 ${STATUS_TEXT[topics[n].status]}`} />
+              </div>
+              <div className="mt-3">{sl.body}</div>
+            </Card>
+          ))}
+          {!p && (
+            <Card className="col-span-2 flex flex-col items-center gap-5 py-16 text-center">
+              <Boo moment="thinking" size={170} />
+              <p className="text-xl leading-relaxed font-semibold">과목을 고르면 신청하기 전에 달라지는 걸 보여 드릴게요.</p>
+              <ul className="flex flex-wrap justify-center gap-2 text-sm font-semibold text-ink-soft">
+                {["신청할 수 있나요?", "졸업요건", "성적과 국가장학금", "교내·교외 장학금"].map((t) => (
+                  <li key={t} className="rounded-full bg-surface-soft px-3 py-1.5">{t}</li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </section>
+      )}
+      </div>
 
       <Sheet open={picking} onClose={() => setPicking(false)} title="이전 학기 과목">
         <ul className="flex flex-col gap-2">
@@ -275,7 +311,7 @@ export default function Forfeit() {
         </ul>
       </Sheet>
 
-      {p && (
+      {p && !wide && (
         <Story
           index={story}
           onIndex={setStory}

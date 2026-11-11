@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Boo } from "@/components/Boo";
-import { Card, Icon, NoProfile, Shell, SourceLine, StatusBadge, Term } from "@/components/ui";
+import { Card, Icon, NoProfile, Shell, SourceLine, StatusBadge, Term, useWide } from "@/components/ui";
 import { CURRICULUM } from "@/lib/data";
 import { saveProfile, useProfile } from "@/lib/profile";
 import type { Status } from "@/lib/rules";
@@ -29,6 +29,7 @@ const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.par
 
 export default function Scholarships() {
   const profile = useProfile();
+  const wide = useWide();
   const [notices, setNotices] = useState<Notice[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
@@ -58,14 +59,18 @@ export default function Scholarships() {
 
   const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD (이 기기의 날짜)
   const q = query.trim().toLowerCase();
-  const rows = (notices ?? [])
-    .filter((n) => !q || `${n.title} ${n.org} ${n.kind}`.toLowerCase().includes(q))
-    .map((n) => ({ n, m: matchNotice(profile, CURRICULUM, n, today) }))
+  const all = (notices ?? []).map((n) => ({ n, m: matchNotice(profile, CURRICULUM, n, today) }));
+  const open = all.filter(({ m }) => !m.closed);
+  const rows = all
+    .filter(({ n }) => !q || `${n.title} ${n.org} ${n.kind}`.toLowerCase().includes(q))
     .filter(({ n, m }) => filter === "all" || (filter === "match" ? m.verdict === "match" && !m.closed : saved.includes(String(n.id))))
     .sort((a, b) => Number(a.m.closed) - Number(b.m.closed));
 
   return (
-    <Shell>
+    <Shell wide>
+      {/* 넓은 화면: 왼쪽에 공고, 오른쪽 칸에 내 조건·요약·저장한 공고 */}
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-x-10">
+      <div className="xl:col-start-1">
       <h1 className="text-[28px] leading-tight font-extrabold">맞춤 장학금</h1>
       <p className="mt-2 leading-relaxed text-ink-soft">
         팀이 확인한 공고만 내 조건과 비교해요.{" "}
@@ -92,8 +97,10 @@ export default function Scholarships() {
           </button>
         ))}
       </div>
+      </div>
 
-      <Card className="mt-4">
+      <aside aria-label="내 조건과 요약" className="xl:sticky xl:top-10 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:flex xl:flex-col xl:gap-4">
+      <Card className="mt-4 xl:mt-0">
         <h2 className="font-bold">더 정확히 보고 싶다면</h2>
         <p className="mt-1 text-sm leading-relaxed text-ink-soft">원할 때만 입력해요. 이 기기에만 저장되고 서버로 보내지 않아요.</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
@@ -118,8 +125,39 @@ export default function Scholarships() {
           </label>
         </div>
       </Card>
+      {wide && notices !== null && (
+        <>
+          <Card>
+            <h2 className="font-bold">지금 신청할 수 있는 공고 <span className="tabular-nums">{open.length}</span>건</h2>
+            <dl className="mt-3 flex flex-col gap-2">
+              {(["match", "check", "partial"] as const).map((v) => (
+                <div key={v} className="flex items-center justify-between gap-3">
+                  <dt><StatusBadge status={VERDICT_STATUS[v]} label={VERDICT_LABEL[v]} /></dt>
+                  <dd className="text-lg font-extrabold tabular-nums">{open.filter(({ m }) => m.verdict === v).length}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+          <Card>
+            <h2 className="font-bold">저장한 공고</h2>
+            {all.filter(({ n }) => saved.includes(String(n.id))).length === 0 ? (
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">공고 오른쪽 위의 책갈피를 누르면 여기에 모여요. 이 기기에만 저장돼요.</p>
+            ) : (
+              <ul className="mt-2 flex flex-col divide-y divide-surface/70">
+                {all.filter(({ n }) => saved.includes(String(n.id))).map(({ n, m }) => (
+                  <li key={n.id} className="py-2.5">
+                    <p className="leading-snug font-semibold">{n.title}</p>
+                    <p className="mt-0.5 text-sm text-ink-soft tabular-nums">{m.closed ? "마감됨" : n.deadline ? `마감 ${n.deadline}` : "마감일 확인 필요"}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
+      </aside>
 
-      <div className="mt-5">
+      <div className="mt-5 xl:col-start-1">
         {failed && <p role="alert" className="rounded-3xl bg-fail-tint p-4 font-semibold text-fail">공고를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.</p>}
         {!failed && notices === null && <p className="text-ink-soft">공고를 불러오는 중이에요…</p>}
         {notices !== null && rows.length === 0 && (
@@ -128,7 +166,7 @@ export default function Scholarships() {
           </div>
         )}
 
-        <ul className="flex flex-col gap-5">
+        <ul className="flex flex-col gap-5 min-[1400px]:grid min-[1400px]:grid-cols-2 min-[1400px]:items-start">
           {rows.map(({ n, m }) => {
             const left = n.deadline ? days(today, n.deadline) : null;
             const isSaved = saved.includes(String(n.id));
@@ -200,6 +238,7 @@ export default function Scholarships() {
             );
           })}
         </ul>
+      </div>
       </div>
     </Shell>
   );

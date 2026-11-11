@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BooFace } from "@/components/Boo";
-import { btnGhost, btnPrimary, Card, Icon, NoProfile, Ring, Sheet, Shell, SourceLine, StatusBadge } from "@/components/ui";
+import { btnGhost, btnPrimary, Card, Icon, NoProfile, rail, Ring, Sheet, Shell, SourceLine, StatusBadge, twoCol, useWide } from "@/components/ui";
 import { CURRICULUM } from "@/lib/data";
 import { STATUS_LABEL } from "@/lib/explain";
 import { saveProfile, useProfile } from "@/lib/profile";
@@ -65,8 +65,37 @@ function EnglishForm({ profile }: { profile: Profile }) {
   );
 }
 
+/** 요건 하나의 자세한 내용. 휴대폰에서는 시트 안에, 넓은 화면에서는 오른쪽 칸에 보여요. */
+function Detail({ item, row }: { item: GradItem; row: string }) {
+  const credits = (name: string) => CURRICULUM.catalog.find((c) => c.name === name)?.credits;
+  return (
+    <>
+      <div className="flex items-end justify-between gap-3">
+        <p className="text-4xl font-extrabold tracking-tight tabular-nums">
+          {item.done}
+          <span className="text-xl font-semibold text-ink-soft"> / {item.need}{item.unit}</span>
+        </p>
+        <StatusBadge status={item.status} label={item.done >= item.need && !item.missing.length ? "다 채웠어요" : item.missing.length ? `${item.missing.length}개 남음` : `${item.need - item.done}${item.unit} 남음`} />
+      </div>
+      {TERMS[item.key] && <p className="mt-3 leading-relaxed text-ink-soft">{TERMS[item.key]}</p>}
+      {item.missing.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-2">
+          {item.missing.map((name) => (
+            <li key={name} className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl px-4 py-2 ${row}`}>
+              <span className="font-semibold">{name}</span>
+              {credits(name) !== undefined && <span className="shrink-0 text-sm text-ink-soft tabular-nums">{credits(name)}학점</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <SourceLine source={item.source} />
+    </>
+  );
+}
+
 export default function Results() {
   const profile = useProfile();
+  const wide = useWide();
   const [openKey, setOpenKey] = useState<GradItem["key"] | null>(null);
   if (profile === undefined) return null;
   if (profile === null) return <Shell><NoProfile /></Shell>;
@@ -80,10 +109,33 @@ export default function Results() {
   const missing = required.flatMap((i) => i.missing.map((name) => ({ name, item: i })));
   const credits = (name: string) => CURRICULUM.catalog.find((c) => c.name === name)?.credits;
   const open = items.find((i) => i.key === openKey);
+  // 넓은 화면에서는 옆 칸에 항상 하나를 보여줘요: 고른 것, 없으면 아직 못 채운 첫 요건
+  const shown = open ?? items.slice(1).find((i) => i.status !== "ok") ?? items[1];
   const small = "!min-h-12 !px-3 !text-[15px] whitespace-nowrap";
 
+  const extrasSection = (
+    <section aria-labelledby="extra-heading" className="mt-8 xl:mt-0">
+      <h2 id="extra-heading" className="text-xl font-bold">그 밖의 졸업요건</h2>
+      <div className="mt-3 flex flex-col gap-3">
+        {extras.map((x) => (
+          <Card key={x.key}>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-bold">{x.label}</h3>
+              <StatusBadge status={x.status} />
+            </div>
+            <p className="mt-2 leading-relaxed">{x.text}</p>
+            {x.key === "english" && <EnglishForm profile={profile} />}
+            <SourceLine source={x.source} />
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
-    <Shell>
+    <Shell wide>
+      <div className={twoCol}>
+      <div>
       {/* 한눈에: 프로필 머리 */}
       <header>
         <div className="flex items-center gap-5">
@@ -132,7 +184,8 @@ export default function Results() {
                 type="button"
                 onClick={() => setOpenKey(item.key)}
                 aria-label={`${item.label}: ${item.need}${item.unit} 중 ${item.done}${item.unit}, ${STATUS_LABEL[item.status]}. 자세히 보기`}
-                className="flex w-[4.75rem] cursor-pointer flex-col items-center gap-1.5 transition-transform duration-100 active:scale-95"
+                aria-pressed={wide ? shown.key === item.key : undefined}
+                className={`flex w-[4.75rem] cursor-pointer flex-col items-center gap-1.5 rounded-3xl py-1.5 transition-transform duration-100 active:scale-95 ${wide && shown.key === item.key ? "bg-white shadow-[0_2px_10px_rgb(0_45_86/0.12)]" : ""}`}
               >
                 <Ring value={item.done / item.need} tone={item.status === "ok" ? "ok" : item.status === "fail" ? "fail" : undefined}>
                   <span className="text-center leading-none">
@@ -158,7 +211,7 @@ export default function Results() {
             "필수 과목은 다 들었어요"
           )}
         </h2>
-        <ul className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+        <ul className="mt-3 grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4">
           {missing.map(({ name, item }) => (
             <li key={`${item.key}-${name}`}>
               <button
@@ -177,49 +230,32 @@ export default function Results() {
         </ul>
       </section>
 
-      <section aria-labelledby="extra-heading" className="mt-8">
-        <h2 id="extra-heading" className="text-xl font-bold">그 밖의 졸업요건</h2>
-        <div className="mt-3 flex flex-col gap-3">
-          {extras.map((x) => (
-            <Card key={x.key}>
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="font-bold">{x.label}</h3>
-                <StatusBadge status={x.status} />
-              </div>
-              <p className="mt-2 leading-relaxed">{x.text}</p>
-              {x.key === "english" && <EnglishForm profile={profile} />}
-              <SourceLine source={x.source} />
-            </Card>
-          ))}
-        </div>
-      </section>
+      {!wide && extrasSection}
 
       <p className="mt-8 text-sm leading-relaxed text-ink-soft">
         시제품이라 교양 과목과 예시 학생의 수강 내역은 가상이에요. 팀이 확인하지 않은 규정은 판정하지 않고 &lsquo;확인 필요&rsquo;로 보여 드려요.
       </p>
 
-      <Sheet open={!!open} onClose={() => setOpenKey(null)} title={open?.label ?? ""}>
+      </div>
+
+      {/* 넓은 화면: 고른 요건의 자세한 내용이 옆에 항상 보여요 */}
+      {wide && (
+        <aside aria-label="자세한 내용" className={rail}>
+          <Card>
+            <h2 className="text-xl font-bold">{shown.label}</h2>
+            <div className="mt-3">
+              <Detail item={shown} row="bg-surface-soft" />
+            </div>
+          </Card>
+          {extrasSection}
+        </aside>
+      )}
+      </div>
+
+      <Sheet open={!wide && !!open} onClose={() => setOpenKey(null)} title={open?.label ?? ""}>
         {open && (
           <>
-            <div className="flex items-end justify-between gap-3">
-              <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-                {open.done}
-                <span className="text-xl font-semibold text-ink-soft"> / {open.need}{open.unit}</span>
-              </p>
-              <StatusBadge status={open.status} label={open.done >= open.need && !open.missing.length ? "다 채웠어요" : open.missing.length ? `${open.missing.length}개 남음` : `${open.need - open.done}${open.unit} 남음`} />
-            </div>
-            {TERMS[open.key] && <p className="mt-3 leading-relaxed text-ink-soft">{TERMS[open.key]}</p>}
-            {open.missing.length > 0 && (
-              <ul className="mt-4 flex flex-col gap-2">
-                {open.missing.map((name) => (
-                  <li key={name} className="flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-white px-4 py-2">
-                    <span className="font-semibold">{name}</span>
-                    {credits(name) !== undefined && <span className="shrink-0 text-sm text-ink-soft tabular-nums">{credits(name)}학점</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <SourceLine source={open.source} />
+            <Detail item={open} row="bg-white" />
             <button type="button" onClick={() => setOpenKey(null)} className={`${btnPrimary} mt-4`}>
               <Icon name="check" />
               확인했어요

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BooFace } from "@/components/Boo";
-import { BooCredit, Compare, Icon, NoProfile, Ring, Shell, SourceLine } from "@/components/ui";
+import { BooCredit, Card, Compare, Icon, NoProfile, rail, Ring, Shell, SourceLine, twoCol, useWide } from "@/components/ui";
 import { CURRICULUM } from "@/lib/data";
 import { spring } from "@/lib/motion";
 import { useProfile } from "@/lib/profile";
@@ -67,6 +67,7 @@ function answer(q: string, profile: Profile): Omit<Message, "from"> {
 
 export default function Chat() {
   const profile = useProfile();
+  const wide = useWide();
   const [messages, setMessages] = useState<Message[]>([
     { from: "boo", text: "안녕하세요, 부예요. 궁금한 걸 물어보세요. 계산은 검수된 규칙이 하고, 저는 쉽게 설명해 드려요." },
   ]);
@@ -92,8 +93,12 @@ export default function Chat() {
     }, 900);
   };
 
+  const fresh = messages.length === 1 && !thinking;
+  const lastAnswer = messages.findLast((m) => m.from === "boo" && (m.rows || m.source));
+
   return (
-    <Shell credit={false}>
+    <Shell credit={false} wide>
+      <div className={twoCol}>
       {/* 대화방처럼: 위에 상대 정보, 가운데 말풍선, 아래에 떠 있는 입력창 */}
       <div className="flex min-h-[calc(100dvh-12rem)] flex-col md:min-h-[calc(100dvh-5rem)]">
         <header className="flex items-center gap-3">
@@ -140,10 +145,22 @@ export default function Chat() {
           {thinking && <li className="self-start rounded-[1.4rem] rounded-bl-md bg-white px-4 py-3 text-ink-soft">규칙으로 계산하는 중이에요…</li>}
         </ol>
         <div ref={end} className="h-4" />
+        {/* 넓은 화면의 첫 화면: 빈 자리에 예시 질문을 크게 보여줘요 */}
+        {wide && fresh && (
+          <ul aria-label="예시 질문" className="my-auto grid grid-cols-2 gap-3 py-6">
+            {SUGGESTIONS.map((s) => (
+              <li key={s}>
+                <button type="button" onClick={() => ask(s)} className="flex h-full min-h-24 w-full cursor-pointer items-end rounded-3xl bg-white p-5 text-left text-lg leading-snug font-bold shadow-[0_1px_2px_rgb(0_45_86/0.05),0_10px_30px_rgb(0_45_86/0.07)] transition-transform duration-100 active:scale-[0.98]">
+                  {s}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <BooCredit className="mt-2" />
 
         <div className="sticky bottom-24 z-10 mt-auto pt-4 md:bottom-4">
-          <ul aria-label="예시 질문" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+          <ul aria-label="예시 질문" hidden={wide && fresh} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0 [&[hidden]]:hidden">
             {SUGGESTIONS.map((s) => (
               <li key={s} className="shrink-0">
                 <button type="button" onClick={() => ask(s)} disabled={thinking} className="glass min-h-11 cursor-pointer rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-transform duration-100 active:scale-95 disabled:opacity-50">
@@ -173,6 +190,41 @@ export default function Chat() {
             </button>
           </form>
         </div>
+      </div>
+
+      {/* 넓은 화면: 부가 답하는 방법과, 마지막 답에 쓴 숫자·근거 */}
+      {wide && (
+        <aside aria-label="답변의 근거" className={rail}>
+          <Card>
+            <h2 className="font-bold">부는 이렇게 답해요</h2>
+            <ul className="mt-3 flex flex-col gap-2.5 leading-relaxed">
+              {["숫자는 검수된 규칙이 계산해요. 부는 설명만 해요.", "답마다 근거 문장과 마지막 확인일을 보여줘요.", "확실하지 않으면 '확인 필요'라고 말해요."].map((t) => (
+                <li key={t} className="flex items-start gap-2">
+                  <Icon name="check" className="mt-1 h-4 w-4 shrink-0 text-ok" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card>
+            <h2 className="font-bold">마지막 답에 쓴 숫자</h2>
+            {lastAnswer ? (
+              <>
+                {lastAnswer.rows && (
+                  <div className="mt-2 divide-y divide-surface/70">
+                    {lastAnswer.rows.map((r) => (
+                      <Compare key={r.label} {...r} />
+                    ))}
+                  </div>
+                )}
+                {lastAnswer.source && <SourceLine source={lastAnswer.source} />}
+              </>
+            ) : (
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">질문하면 계산에 쓴 숫자와 근거가 여기에 보여요.</p>
+            )}
+          </Card>
+        </aside>
+      )}
       </div>
     </Shell>
   );

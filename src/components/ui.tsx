@@ -4,7 +4,7 @@ import { AnimatePresence, motion, MotionConfig, useDragControls } from "framer-m
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { project, spring, springSheet } from "@/lib/motion";
 import type { Source, Status } from "@/lib/rules";
 import { Boo } from "./Boo";
@@ -380,6 +380,25 @@ export function Story({ index, onIndex, header, slides }: { index: number | null
   );
 }
 
+const WIDE = "(min-width: 1280px)";
+
+/** 넓은 화면(가운데 칸 + 오른쪽 칸)인지 알려줘요. 서버와 첫 렌더에서는 false예요. */
+export function useWide() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const media = matchMedia(WIDE);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    },
+    () => matchMedia(WIDE).matches,
+    () => false,
+  );
+}
+
+/** 넓은 화면의 두 칸 틀. 좁은 화면에서는 그냥 위아래로 쌓여요. */
+export const twoCol = "xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-10";
+export const rail = "xl:sticky xl:top-10 xl:flex xl:flex-col xl:gap-4";
+
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/results", label: "졸업요건", icon: "cap" },
   { href: "/forfeit", label: "학점포기", icon: "swap" },
@@ -388,7 +407,7 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
 ];
 
 /** 화면 틀: 휴대폰은 아래에 떠 있는 유리 탭 바, 태블릿·넓은 화면은 왼쪽에 떠 있는 유리 메뉴 */
-export function Shell({ children, credit = true }: { children: ReactNode; credit?: boolean }) {
+export function Shell({ children, credit = true, wide = false }: { children: ReactNode; credit?: boolean; wide?: boolean }) {
   const path = usePathname();
   return (
     <>
@@ -431,7 +450,7 @@ export function Shell({ children, credit = true }: { children: ReactNode; credit
           <HufsSignature className="h-6" />
         </header>
         <main id="main" className="flex-1 px-4 pt-5 pb-28 md:px-8 md:py-10">
-          <div className="mx-auto w-full max-w-2xl">
+          <div className={`mx-auto w-full max-w-2xl ${wide ? "xl:max-w-6xl" : ""}`}>
             {children}
             {credit && <BooCredit className="mt-10" />}
           </div>

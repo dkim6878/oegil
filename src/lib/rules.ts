@@ -3,8 +3,9 @@
 export type Grade = "A+" | "A0" | "B+" | "B0" | "C+" | "C0" | "D+" | "D0" | "F";
 export type Area = "major" | "double" | "liberal";
 export type Status = "ok" | "warn" | "fail" | "check" | "info";
-/** 교양필수 중 '과목'이 아니라 '영역 최소학점'으로 정해진 것 */
-export type LiberalGroup = "software" | "core";
+/** 과목 묶음. 교양필수의 영역(software, core)과 주전공의 이론·실용 구분(theory, practical) */
+export type CourseGroup = "software" | "core" | "theory" | "practical";
+export type LiberalGroup = Extract<CourseGroup, "software" | "core">;
 
 export type Source = {
   title: string;
@@ -20,7 +21,7 @@ export type CatalogCourse = {
   credits: number;
   area: Area;
   required: boolean;
-  group?: LiberalGroup;
+  group?: CourseGroup;
 };
 
 export type TakenCourse = {
@@ -41,14 +42,19 @@ export type Profile = {
   // 아래 둘은 장학금을 확인하고 싶을 때만 입력해요
   incomeBracket?: number; // 학자금 지원구간. 0 = 기초·차상위, 1~10 = 구간
   residence?: string; // 거주지 (시·도)
+  english?: { test: string; score: number }; // 공인 영어 시험 성적 (졸업 기준 확인용)
 };
 
 export type Curriculum = {
   catalog: CatalogCourse[];
   credits: { total: number; major: number; majorSingle: number; double: number; liberal: number }; // majorSingle: 이중전공 없이 전공심화(단일전공)
   liberalAreas: { group: LiberalGroup; label: string; min: number }[];
+  majorTrack: { theory: number; practical: number }; // 주전공 안에서 채워야 하는 이론·실용 학점
+  substitutes: Record<string, string[]>; // 필수 과목 id → 대신 들어도 인정되는 과목 id
+  english: { test: string; label: string; min: number }[]; // 공인 영어 시험 졸업 기준 (택 1)
   sources: Record<
-    "credits" | "majorRequired" | "doubleRequired" | "liberalRequired" | "forfeit" | "scholarship" | "national" | "campus",
+    | "credits" | "majorRequired" | "majorTrack" | "english" | "doubleRequired" | "doubleCondition" | "liberalRequired"
+    | "forfeit" | "scholarship" | "national" | "campus",
     Source
   >;
 };
@@ -87,7 +93,7 @@ export function gpa(cs: { credits: number; grade: Grade }[]): number {
 
 export const lastSemester = (p: Profile) => Math.max(0, ...p.courses.map((c) => c.semester));
 
-export type GradKey = "total" | "major" | "double" | "liberal" | "majorRequired" | "doubleRequired" | "liberalRequired";
+export type GradKey = "total" | "major" | "majorTheory" | "majorPractical" | "double" | "liberal" | "majorRequired" | "doubleRequired" | "liberalRequired";
 /** 필수 요건인지 (빠지면 '미충족'이고, 포기하면 다시 채워야 하는 것) */
 export const isRequired = (key: GradKey) => key.endsWith("Required");
 
@@ -106,7 +112,9 @@ export function graduationCheck(profile: Profile, cur: Curriculum): GradItem[] {
   const taken = join(profile, cur).filter((c) => c.grade !== "F");
   const by = (area: Area) => taken.filter((c) => c.area === area);
   const required = (area: Area) => cur.catalog.filter((c) => c.area === area && c.required);
-  const has = (id: string) => taken.some((c) => c.id === id);
+  const took = (id: string) => taken.some((c) => c.id === id);
+  // 필수 과목은 대체 과목을 들어도 채운 것으로 봅니다
+  const has = (id: string) => took(id) || (cur.substitutes[id] ?? []).some(took);
 
   // 학점이 모자라면 '주의'(아직 채우는 중), 필수가 빠지면 '미충족'
   const creditItem = (key: GradKey, label: string, done: number, need: number): GradItem => ({
@@ -144,6 +152,8 @@ export function graduationCheck(profile: Profile, cur: Curriculum): GradItem[] {
       ? creditItem("major", "주전공 학점", credits(by("major")), cur.credits.major)
       : creditItem("major", "주전공 학점 (전공심화)", credits(by("major")), cur.credits.majorSingle),
     requiredItem("majorRequired", "주전공 전공필수", "major", cur.sources.majorRequired),
+    { ...creditItem("majorTheory", "주전공 이론 학점", credits(by("major").filter((c) => c.group === "theory")), cur.majorTrack.theory), source: cur.sources.majorTrack },
+    { ...creditItem("majorPractical", "주전공 실용 학점", credits(by("major").filter((c) => c.group === "practical")), cur.majorTrack.practical), source: cur.sources.majorTrack },
     creditItem("liberal", "교양 학점", credits(by("liberal")), cur.credits.liberal),
     liberalRequired(),
   ];
@@ -154,6 +164,36 @@ export function graduationCheck(profile: Profile, cur: Curriculum): GradItem[] {
     );
   }
   return items;
+}
+
+/** 학점으로 셀 수 없는 졸업요건 (시험 성적, 학부 자체 요건) */
+export type ExtraRequirement = { key: "english" | "doubleCondition"; label: string; status: Status; text: string; source: Source };
+
+export function extraRequirements(profile: Profile, cur: Curriculum): ExtraRequirement[] {
+  const options = cur.english.map((e) => `${e.label} ${e.min}`).join(", ");
+  const mine = profile.english;
+  const rule = mine && cur.english.find((e) => e.test === mine.test);
+  const english: ExtraRequirement = {
+    key: "english",
+    label: "공인 영어 시험",
+    source: cur.sources.english,
+    ...(!mine || !rule
+      ? { status: "check", text: `시험 성적을 입력하면 확인할 수 있어요. 기준(택 1): ${options}` }
+      : mine.score >= rule.min
+        ? { status: "ok", text: `${rule.label} ${mine.score} (기준 ${rule.min} 이상)` }
+        : { status: "fail", text: `${rule.label} ${mine.score}: 기준 ${rule.min}까지 ${+(rule.min - mine.score).toFixed(1)} 부족해요` }),
+  };
+  if (!profile.doubleMajor) return [english];
+  return [
+    english,
+    {
+      key: "doubleCondition",
+      label: `${profile.doubleMajor} 졸업요건`,
+      status: "check", // 서류로 확인하는 요건이라 판정하지 않아요
+      text: "다섯 가지 중 하나를 충족해야 해요: 공인영어성적, 공인한국어 인증(해당자), 국가고시 1차 합격, 교내외 수상, 졸업시험. 학부 공지의 제출 기간을 확인해 주세요.",
+      source: cur.sources.doubleCondition,
+    },
+  ];
 }
 
 /** 국가장학금 판정 이유. 화면 문구와 정답표가 같은 값을 씁니다. */

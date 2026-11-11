@@ -4,10 +4,11 @@
 // 2차 출처 (팀 확인 필요): 국가장학금 성적기준 — 한국장학재단 원문 페이지를 열지 못해 대학 공지의 인용을 따랐습니다.
 // 가상 자료: 교양 선택 과목명·학점, '컴퓨팅사고'·'핵심인문기초' 과목명(영역만 실제),
 //   경영 전공선택 과목의 학점(3학점으로 가정), 예시 학생의 수강 내역과 성적.
-// 아직 반영하지 않은 규정: ELLT 이론 34·실용 12학점 요건, 경영통계학 대체 과목(비즈니스통계학 등),
-//   경영대학 졸업요건(영어성적 등 5개 중 택 1), 공인 영어 시험 졸업 기준, 편입생 규정.
+// 아직 반영하지 않은 규정: ELLT BLS 트랙(언어공학 21학점), 영어대 교류·교직 과목의 이론 인정, 편입생 규정,
+//   학교 공통 졸업요건(등록 횟수, 평점평균, 외국어인증).
+// 판정하지 않고 '확인 필요'로 두는 것: 경영대학 졸업요건(5개 중 택 1) — 서류로 확인하는 요건.
 // 2023·2024학번은 위 출처들이 같은 기준(2015~2024, 18~24학번)을 적용하므로 규칙을 나누지 않았습니다.
-import type { Area, CatalogCourse, Curriculum, Grade, LiberalGroup, Profile, Source } from "./rules";
+import type { Area, CatalogCourse, CourseGroup, Curriculum, Grade, Profile, Source } from "./rules";
 
 const CHECKED = "2026-11-11";
 const VERSION = "v0.3";
@@ -17,7 +18,7 @@ const src = (title: string, url: string | null, evidence: string): Source => ({
 });
 
 type Row = [id: string, name: string];
-const list = (area: Area, credits: number, required: boolean, rows: Row[], group?: LiberalGroup): CatalogCourse[] =>
+const list = (area: Area, credits: number, required: boolean, rows: Row[], group?: CourseGroup): CatalogCourse[] =>
   rows.map(([id, name]) => ({ id, name, credits, area, required, ...(group && { group }) }));
 
 export const CURRICULUM: Curriculum = {
@@ -25,6 +26,17 @@ export const CURRICULUM: Curriculum = {
   liberalAreas: [
     { group: "software", label: "소프트웨어 기초 영역", min: 3 },
     { group: "core", label: "핵심인문기초 영역", min: 2 },
+  ],
+  // ELLT 1전공 BA 트랙 (18~24학번): 전공 학점 중 이론 34, 실용 12 이상
+  majorTrack: { theory: 34, practical: 12 },
+  // 경영통계학은 비즈니스통계학·비즈니스데이터분석으로 대체 이수 가능
+  substitutes: { "biz-stat": ["biz-bstat", "biz-bda"] },
+  english: [
+    { test: "flex", label: "FLEX", min: 610 },
+    { test: "toeic", label: "TOEIC", min: 805 },
+    { test: "toefl", label: "TOEFL iBT", min: 4.5 },
+    { test: "toefl-old", label: "TOEFL iBT (개정 전)", min: 94 },
+    { test: "ielts", label: "IELTS", min: 6.5 },
   ],
   sources: {
     credits: src(
@@ -37,10 +49,25 @@ export const CURRICULUM: Curriculum = {
       "https://ellt.hufs.ac.kr/bbs/ellt/929/67355/artclView.do",
       "18 ~ 24학번: 고급영어문법(1)(2), Critical Writing(1)(2), 언어공학개론, 영어학개론(1)",
     ),
+    majorTrack: src(
+      "[필독] 전공필수 교과목, 이론/실용 학점, 공인 영어 시험 졸업 기준 (ELLT학과)",
+      "https://ellt.hufs.ac.kr/bbs/ellt/929/67355/artclView.do",
+      "ELLT학과 1전공 BA트랙: 전공 54 학점(전공심화의 경우 70학점) 중 이론 과목 최소 34 학점 이상 이수 및 실용 과목 최소 12 학점 이상 이수 — 실용영어과목 2학점이며, 이를 제외한 모든 과목은 3학점. 언어학이론 및 언어공학 과목은 모두 이론 학점으로 인정",
+    ),
+    english: src(
+      "[필독] 전공필수 교과목, 이론/실용 학점, 공인 영어 시험 졸업 기준 (ELLT학과)",
+      "https://ellt.hufs.ac.kr/bbs/ellt/929/67355/artclView.do",
+      "[공인 영어 시험 졸업 기준] (편입생, 전과생, 재입학생 등 모두 해당) 아래 중 택1 — FLEX 610점 이상, TOEIC 805점 이상, TOEFL IBT 4.5점(개정 전 94점) 이상, IELTS 6.5점 이상",
+    ),
+    doubleCondition: src(
+      "[공지] (수정) 졸업요건 안내 (경영학부, 2023.9.27)",
+      "https://biz.hufs.ac.kr/bbs/biz/1382/145934/artclView.do",
+      "경영학부 졸업을 위해 아래의 요건 중 하나를 충족하여야 한다. (5개 졸업요건 중 택 1) (이중전공 포함이며, 부전공 해당 x)",
+    ),
     doubleRequired: src(
       "[최종] 경영대학 졸업요건 충족을 위한 필수이수과목 변경 안내 (2025.3.10)",
       "https://biz.hufs.ac.kr/bbs/biz/1382/221324/artclView.do",
-      "변경 전 (24학번까지 적용) 전공필수 교과목(10과목): 경영학원론, 기초재무회계(구 회계원리), 경영통계학, 운영관리, 마케팅관리, 조직행동, 재무관리, 중급재무회계(1)(구 재무회계(1)), 국제경영론, 경영정보학개론 … 2025년 1학기에 경영학 이중 전공 시험에 합격한 23학번 학생의 경우, 기존과 동일 (전공필수 10과목)하게 적용",
+      "변경 전 (24학번까지 적용) 전공필수 교과목(10과목): 경영학원론, 기초재무회계(구 회계원리), 경영통계학, 운영관리, 마케팅관리, 조직행동, 재무관리, 중급재무회계(1)(구 재무회계(1)), 국제경영론, 경영정보학개론 (경영통계학은 비즈니스데이터분석, 비즈니스통계학 中 대체 이수) … 2025년 1학기에 경영학 이중 전공 시험에 합격한 23학번 학생의 경우, 기존과 동일 (전공필수 10과목)하게 적용",
     ),
     liberalRequired: src(
       "교양필수이수학점 (영어대학 등)",
@@ -75,11 +102,11 @@ export const CURRICULUM: Curriculum = {
       ["ellt-gram2", "고급영어문법(2)"],
       ["ellt-ling1", "영어학개론(1)"],
       ["ellt-le", "언어공학개론"],
-    ]),
+    ], "theory"),
     ...list("major", 2, true, [
       ["ellt-cw1", "Critical Writing (1)"],
       ["ellt-cw2", "Critical Writing (2)"],
-    ]),
+    ], "practical"),
     // ELLT 실용영어: 2학점
     ...list("major", 2, false, [
       ["ellt-ir1", "Intensive Reading (1)"],
@@ -98,7 +125,7 @@ export const CURRICULUM: Curriculum = {
       ["ellt-jrw2", "Journalism Reading and Writing (2)"],
       ["ellt-rw1", "Research Writing (1)"],
       ["ellt-rw2", "Research Writing (2)"],
-    ]),
+    ], "practical"),
     // ELLT 언어학이론·언어공학: 3학점
     ...list("major", 3, false, [
       ["ellt-ling2", "영어학개론(2)"],
@@ -126,7 +153,7 @@ export const CURRICULUM: Curriculum = {
       ["ellt-sp", "실용음성처리"],
       ["ellt-db", "영어와 데이터베이스"],
       ["ellt-cap", "언어공학캡스톤디자인"],
-    ]),
+    ], "theory"),
     // 경영 전공필수 10과목 (24학번까지, 이중전공생 포함): 30학점 → 과목당 3학점
     ...list("double", 3, true, [
       ["biz-intro", "경영학원론"],
@@ -142,6 +169,8 @@ export const CURRICULUM: Curriculum = {
     ]),
     // 경영 전공선택 (과목명은 실제, 학점은 3학점으로 가정)
     ...list("double", 3, false, [
+      ["biz-bstat", "비즈니스통계학"],
+      ["biz-bda", "비즈니스데이터분석"],
       ["biz-cb", "소비자행동"],
       ["biz-hr", "인적자원관리"],
       ["biz-inv", "투자론"],

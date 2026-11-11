@@ -79,6 +79,12 @@ export const GRAD_CASES: GradCase[] = [
     id: "G06", who: "편입생, 1~2학기 교양 4과목을 전적대학 학점으로 인정받음",
     profile: edit({ courses: ["lib-min1", "lib-min2", "lib-lang", "lib-phil"].reduce((cs, id) => change(id, { transferred: true }, cs), base.courses) }),
   },
+  { id: "G08", who: "예시 학생, TOEIC 780점 입력", profile: edit({ english: { test: "toeic", score: 780 } }) },
+  { id: "G09", who: "예시 학생, TOEIC 850점 입력", profile: edit({ english: { test: "toeic", score: 850 } }) },
+  {
+    id: "G10", who: "경영통계학 대신 비즈니스통계학을 들은 학생",
+    profile: edit({ courses: plus([["biz-bstat", "B0", 4]], without(["biz-stat"])) }),
+  },
   {
     id: "G07", who: "8학기까지 다녀서 모든 요건을 채운 학생",
     profile: edit({

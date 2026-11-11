@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { forfeitSheet, graduationSheet } from "./answer-sheet";
 import { CURRICULUM, DEMO_COURSE, DEMO_PROFILE } from "./data";
-import { forfeitPreview, graduationCheck, type Profile } from "./rules";
+import { extraRequirements, forfeitPreview, graduationCheck, type Profile } from "./rules";
 
 const preview = (profile: Profile, course: string) => forfeitPreview(profile, CURRICULUM, course)!;
 
@@ -17,6 +17,9 @@ describe("시연 시나리오", () => {
     expect(grad.doubleRequired.missing).toEqual(["운영관리", "국제경영론", "경영정보학개론"]);
     expect(grad.liberal.status).toBe("ok");
     expect([grad.liberalRequired.done, grad.liberalRequired.need, grad.liberalRequired.status]).toEqual([19, 19, "ok"]);
+    // 주전공 45학점 = 이론 33 (3학점 11과목) + 실용 12 (2학점 6과목)
+    expect([grad.majorTheory.done, grad.majorTheory.need, grad.majorTheory.status]).toEqual([33, 34, "warn"]);
+    expect([grad.majorPractical.done, grad.majorPractical.need, grad.majorPractical.status]).toEqual([12, 12, "ok"]);
   });
 
   it("Critical Writing (2) (D0, 2학점, 전공필수) 포기", () => {
@@ -40,6 +43,35 @@ describe("교양필수", () => {
     const item = graduationCheck({ ...DEMO_PROFILE, courses }, CURRICULUM).find((g) => g.key === "liberalRequired")!;
     expect([item.done, item.need, item.status]).toEqual([15, 19, "fail"]);
     expect(item.missing).toEqual(["HUFS Career", "소프트웨어 기초 영역 3학점"]);
+  });
+});
+
+describe("그 밖의 졸업요건", () => {
+  const english = (profile: Profile) => extraRequirements(profile, CURRICULUM).find((x) => x.key === "english")!;
+
+  it("실용 과목을 포기하면 실용 학점이 기준 아래로 내려간다", () => {
+    const row = preview(DEMO_PROFILE, DEMO_COURSE).graduation.find((g) => g.before.key === "majorPractical")!;
+    expect([row.before.done, row.after.done, row.after.status]).toEqual([12, 10, "warn"]);
+  });
+
+  it("경영통계학은 비즈니스통계학으로 대체할 수 있다", () => {
+    const courses = [...DEMO_PROFILE.courses.filter((c) => c.id !== "biz-stat"), { id: "biz-bstat", grade: "B0" as const, semester: 4 }];
+    const item = graduationCheck({ ...DEMO_PROFILE, courses }, CURRICULUM).find((g) => g.key === "doubleRequired")!;
+    expect([item.done, item.missing.includes("경영통계학")]).toEqual([7, false]);
+  });
+
+  it("영어 성적: 입력 전에는 확인 필요, 입력하면 기준과 비교", () => {
+    expect(english(DEMO_PROFILE).status).toBe("check");
+    expect(english({ ...DEMO_PROFILE, english: { test: "toeic", score: 805 } }).status).toBe("ok");
+    const low = english({ ...DEMO_PROFILE, english: { test: "toeic", score: 780 } });
+    expect([low.status, low.text]).toEqual(["fail", "TOEIC 780: 기준 805까지 25 부족해요"]);
+    expect(english({ ...DEMO_PROFILE, english: { test: "ielts", score: 6 } }).text).toBe("IELTS 6: 기준 6.5까지 0.5 부족해요");
+  });
+
+  it("이중전공 학부의 졸업요건은 서류 요건이라 판정하지 않는다", () => {
+    const extras = extraRequirements(DEMO_PROFILE, CURRICULUM);
+    expect(extras.find((x) => x.key === "doubleCondition")!.status).toBe("check");
+    expect(extraRequirements({ ...DEMO_PROFILE, doubleMajor: null }, CURRICULUM).map((x) => x.key)).toEqual(["english"]);
   });
 });
 

@@ -2,7 +2,7 @@
 import { FORFEIT_CASES, GRAD_CASES } from "./cases";
 import { CURRICULUM } from "./data";
 import { nationalText, STATUS_LABEL } from "./explain";
-import { FORFEIT_CAP, forfeitPreview, graduationCheck, type GradItem, type GradKey } from "./rules";
+import { extraRequirements, FORFEIT_CAP, forfeitPreview, graduationCheck, type GradItem, type GradKey } from "./rules";
 
 const TEAM_COLUMNS = ["팀 확인 (맞음/틀림/모름)", "틀렸다면 올바른 답", "확인한 사람", "메모"];
 
@@ -42,13 +42,18 @@ export function forfeitSheet(): string {
 }
 
 export function graduationSheet(): string {
-  const keys: GradKey[] = ["total", "major", "majorRequired", "liberal", "liberalRequired", "double", "doubleRequired"];
+  const keys: GradKey[] = ["total", "major", "majorRequired", "majorTheory", "majorPractical", "liberal", "liberalRequired", "double", "doubleRequired"];
   const cell = (item: GradItem | undefined) =>
     !item ? "해당 없음" : `${item.done} / ${item.need}${item.unit} (${STATUS_LABEL[item.status]})${item.missing.length ? ` 남은 것: ${item.missing.join(", ")}` : ""}`;
-  const header = ["번호", "학생 상황", "총 이수학점", "주전공 학점", "주전공 전공필수", "교양 학점", "교양필수", "이중전공 학점", "이중전공 전공필수", ...TEAM_COLUMNS];
+  const header = ["번호", "학생 상황", "총 이수학점", "주전공 학점", "주전공 전공필수", "주전공 이론 학점", "주전공 실용 학점", "교양 학점", "교양필수", "이중전공 학점", "이중전공 전공필수", "공인 영어 시험", "이중전공 학부 졸업요건", ...TEAM_COLUMNS];
   const rows = GRAD_CASES.map((c) => {
     const items = graduationCheck(c.profile, CURRICULUM);
-    return [c.id, c.who, ...keys.map((k) => cell(items.find((i) => i.key === k))), "", "", "", ""];
+    const extras = extraRequirements(c.profile, CURRICULUM);
+    const extra = (key: string) => {
+      const x = extras.find((e) => e.key === key);
+      return x ? `${STATUS_LABEL[x.status]} — ${x.text}` : "해당 없음";
+    };
+    return [c.id, c.who, ...keys.map((k) => cell(items.find((i) => i.key === k))), extra("english"), extra("doubleCondition"), "", "", "", ""];
   });
   return csv([header, ...rows]);
 }

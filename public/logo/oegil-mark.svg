@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="외길">
+  <!-- 외길 마크: 한 방향을 가리키는 나침반. 학교 교표와 섞지 않은 독자 도안입니다. -->
+  <circle cx="24" cy="24" r="24" fill="#146E7A"/>
+  <circle cx="24" cy="24" r="17.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
+  <g transform="rotate(38 24 24)">
+    <path d="M24 7.5l5.2 16.5H18.8z" fill="#FFFFFF"/>
+    <path d="M24 40.5l5.2-16.5H18.8z" fill="#D9B98A"/>
+  </g>
+  <circle cx="24" cy="24" r="2.2" fill="#146E7A"/>
+</svg>

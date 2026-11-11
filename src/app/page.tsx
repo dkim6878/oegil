@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Boo, Confetti } from "@/components/Boo";
-import { BooCredit, btnGhost, btnPrimary, Compare, Icon, StatusBadge, Term } from "@/components/ui";
+import { BooCredit, btnGhost, btnPrimary, Compare, HufsSignature, Icon, Logo, StatusBadge, Term } from "@/components/ui";
 import { courseType, CURRICULUM, DEMO_COURSE, DEMO_PROFILE } from "@/lib/data";
 import { spring } from "@/lib/motion";
 import { saveProfile, useProfile } from "@/lib/profile";
@@ -68,7 +68,8 @@ export default function Onboarding() {
         className="flex flex-1 flex-col px-6 pt-8 pb-8 md:mx-auto md:max-w-xl md:py-16 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:content-center lg:gap-x-16 lg:px-12 lg:py-10"
       >
         <div className="lg:col-start-1 lg:row-start-1">
-          <p style={delay(0)} className="rise text-lg font-extrabold text-primary lg:text-2xl">
+          <p style={delay(0)} className="rise flex items-center gap-2.5 text-xl font-extrabold text-primary lg:text-2xl">
+            <Logo className="h-9 w-9 lg:h-11 lg:w-11" />
             외길
           </p>
           <h1 style={delay(1)} className="rise mt-3 text-[32px] leading-[1.2] font-extrabold lg:mt-6 lg:text-[3.5rem] lg:leading-[1.12] lg:tracking-[-0.03em]">
@@ -122,7 +123,13 @@ export default function Onboarding() {
           </button>
           <p className="text-center text-sm text-ink-soft lg:text-left">학교 계정은 묻지 않아요. 입력한 내용은 이 기기에만 저장돼요.</p>
         </div>
-        <BooCredit className="mt-6 lg:col-span-2 lg:mt-14" />
+        <footer className="mt-8 flex flex-col items-center gap-3 border-t border-surface pt-6 lg:col-span-2 lg:mt-14 lg:flex-row lg:justify-between">
+          <div className="flex flex-col items-center gap-2 lg:flex-row lg:gap-4">
+            <HufsSignature className="h-8" />
+            <p className="text-center text-xs text-ink-soft lg:text-left">2026 AI 캠퍼스 바이브코딩 경진대회 출품작 · 학생 팀이 만든 서비스예요</p>
+          </div>
+          <BooCredit />
+        </footer>
       </main>
     );
   }

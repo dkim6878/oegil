@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig, useDragControls } from "framer-motion";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -40,6 +41,26 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
       <path d={ICONS[name]} />
     </svg>
   );
+}
+
+/** 외길 마크: 한 방향을 가리키는 나침반. 학교 교표와 섞지 않은 독자 도안이에요 (public/logo/oegil-mark.svg와 같은 그림). */
+export function Logo({ className = "h-8 w-8" }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 48 48" className={`shrink-0 ${className}`}>
+      <circle cx="24" cy="24" r="24" fill="#146E7A" />
+      <circle cx="24" cy="24" r="17.5" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.5" />
+      <g transform="rotate(38 24 24)">
+        <path d="M24 7.5l5.2 16.5H18.8z" fill="#fff" />
+        <path d="M24 40.5l5.2-16.5H18.8z" fill="#D9B98A" />
+      </g>
+      <circle cx="24" cy="24" r="2.2" fill="#146E7A" />
+    </svg>
+  );
+}
+
+/** 학교 공식 시그니처(국영문 혼용 가로형). 색·비율·구성을 바꾸지 않고 그대로 씁니다. */
+export function HufsSignature({ className = "h-8" }: { className?: string }) {
+  return <Image src="/hufs/signature-ko-en.png" alt="한국외국어대학교" width={454} height={110} className={`w-auto ${className}`} />;
 }
 
 // 상태는 색 + 아이콘 + 글자를 항상 함께 보여줍니다.
@@ -261,8 +282,9 @@ export function Shell({ children, credit = true }: { children: ReactNode; credit
         aria-label="주요 메뉴"
         className="glass sticky bottom-0 z-10 grid grid-cols-5 border-t border-ink/10 pb-[env(safe-area-inset-bottom)] md:top-0 md:order-first md:flex md:h-dvh md:w-20 md:shrink-0 md:flex-col md:gap-1 md:border-t-0 md:border-r md:px-2 md:py-4 lg:w-60 lg:p-4"
       >
-        <Link href="/" className="mb-4 hidden min-h-11 items-center justify-center text-lg font-extrabold tracking-tight text-primary md:flex lg:justify-start lg:px-4 lg:text-2xl">
-          외길
+        <Link href="/" aria-label="외길 첫 화면" className="mb-4 hidden min-h-11 items-center justify-center gap-2.5 text-2xl font-extrabold tracking-tight text-primary md:flex lg:justify-start lg:px-3">
+          <Logo className="h-9 w-9" />
+          <span className="hidden lg:inline">외길</span>
         </Link>
         {TABS.map((t) => {
           const active = path === t.href;
@@ -280,7 +302,10 @@ export function Shell({ children, credit = true }: { children: ReactNode; credit
             </Link>
           );
         })}
-        <p className="mt-auto hidden px-4 text-sm leading-relaxed text-ink-soft lg:block">입력한 내용은 이 기기에만 저장돼요.</p>
+        <div className="mt-auto hidden px-3 lg:block">
+          <HufsSignature className="h-7" />
+          <p className="mt-3 text-sm leading-relaxed text-ink-soft">입력한 내용은 이 기기에만 저장돼요.</p>
+        </div>
       </nav>
     </>
   );

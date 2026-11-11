@@ -2,6 +2,7 @@
 // 학생 정보는 여기 저장하지 않습니다. 공고와 검수 기록만 둡니다.
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SAMPLE_NOTICES, type Notice, type NoticeStatus } from "../scholarships";
@@ -11,9 +12,15 @@ type NoticeInput = Omit<Notice, "id" | "status" | "version" | "checkedAt" | "rev
 const today = () => new Date().toISOString().slice(0, 10);
 
 function open(): DatabaseSync {
-  const file = process.env.NOTICES_DB ?? join(process.cwd(), "data", "oegil.db");
-  if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
+  let db: DatabaseSync;
+  try {
+    const file = process.env.NOTICES_DB ?? join(process.cwd(), "data", "oegil.db");
+    if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
+    db = new DatabaseSync(file);
+  } catch {
+    // 파일을 쓸 수 없는 호스팅(무료 서버리스 등)에서는 임시 폴더를 씁니다. 서버가 다시 뜨면 가상 예시만 남아요.
+    db = new DatabaseSync(join(tmpdir(), "oegil.db"));
+  }
   db.exec("CREATE TABLE IF NOT EXISTS notices (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL)");
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM notices").get() as { n: number };
   if (n === 0) {

@@ -1,19 +1,21 @@
 // 프로토타입용 데이터.
-// 실제 자료: 졸업학점 배분(134/54/42/32), ELLT 18~24학번 전공필수 6과목, 경영 과목명 대부분.
-// 가상 자료: 학점 수, 교양·ELLT 선택 과목명, '경영학개론'(실제 과목명은 경영학원론),
-//           이중전공 전공필수를 4과목으로 둔 것 — 참가신청서의 시연 시나리오를 그대로 따랐습니다.
-import type { CatalogCourse, Curriculum, Grade, Profile, Source } from "./rules";
+// 실제 자료 (출처는 아래 sources): 졸업학점 배분, ELLT 과목명·학점·전공필수, 경영 전공필수 10과목,
+//   학점포기 공고, 장학 성적심사 안내.
+// 가상 자료: 교양 과목명·학점, 경영 전공선택 과목의 학점(3학점으로 가정), 예시 학생의 수강 내역과 성적.
+// 아직 반영하지 않은 규정: ELLT 이론 34·실용 12학점 요건, 경영통계학 대체 과목(비즈니스통계학 등),
+//   경영대학 졸업요건(영어성적 등 5개 중 택 1), 공인 영어 시험 졸업 기준.
+import type { Area, CatalogCourse, Curriculum, Grade, Profile, Source } from "./rules";
 
 const CHECKED = "2026-11-11";
-const VERSION = "시제품 v0";
+const VERSION = "시제품 v0.2";
 
 const src = (title: string, url: string | null, evidence: string): Source => ({
   title, url, evidence, checked: CHECKED, version: VERSION,
 });
 
-const c = (id: string, name: string, credits: number, area: CatalogCourse["area"], required = false): CatalogCourse => ({
-  id, name, credits, area, required,
-});
+type Row = [id: string, name: string];
+const list = (area: Area, credits: number, required: boolean, rows: Row[]): CatalogCourse[] =>
+  rows.map(([id, name]) => ({ id, name, credits, area, required }));
 
 export const CURRICULUM: Curriculum = {
   credits: { total: 134, major: 54, double: 42, liberal: 32 },
@@ -29,72 +31,130 @@ export const CURRICULUM: Curriculum = {
       "18 ~ 24학번: 고급영어문법(1)(2), Critical Writing(1)(2), 언어공학개론, 영어학개론(1)",
     ),
     doubleRequired: src(
-      "경영대학 세부전공·필수과목 안내",
-      "https://biz.hufs.ac.kr/biz/7867/subview.do",
-      "가상 예시예요. 이중전공자에게 적용되는 필수과목은 팀 검수 후 반영해요.",
+      "[최종] 경영대학 졸업요건 충족을 위한 필수이수과목 변경 안내 (2025.3.10)",
+      "https://biz.hufs.ac.kr/bbs/biz/1382/221324/artclView.do",
+      "변경 전 (24학번까지 적용) 전공필수 교과목(10과목): 경영학원론, 기초재무회계(구 회계원리), 경영통계학, 운영관리, 마케팅관리, 조직행동, 재무관리, 중급재무회계(1)(구 재무회계(1)), 국제경영론, 경영정보학개론 … 2025년 1학기에 경영학 이중 전공 시험에 합격한 23학번 학생의 경우, 기존과 동일 (전공필수 10과목)하게 적용",
     ),
     forfeit: src(
-      "학점포기제 변경 공고 (2026.6.12)",
-      null,
-      "2026-2학기부터 등록학기 3회 이상 재학생이 총 6학점 이내에서 신청할 수 있고, 전공필수·교양필수 과목도 포기할 수 있어요. (요약 — 원문 문장으로 교체 예정)",
+      "[공통] 학점포기제 변경 공고 (2026-2학기부터 적용)",
+      "https://www.hufs.ac.kr/bbs/hufs/2181/257740/artclView.do",
+      "학점 포기는 총 6학점 이내에서 가능하다. 학점포기는 등록학기 3회 이상의 유효한 성적이 있는 재학생에 한하여 신청할 수 있다. 제외 대상: 이미 재수강하여 성적을 취득한 교과목, 학점인정을 통해 외부기관에서 취득한 성적, 편입생의 경우 전적대학 성적에서 인정받은 학점",
     ),
     scholarship: src(
-      "학점포기 관련 장학 성적심사 안내 (2026.6.18)",
-      null,
-      "직전 학기 과목을 포기하면 국가장학금은 포기한 과목의 이수학점은 빼고 성적은 포함해 심사하고, 교내장학금은 포기 전 학점과 성적으로 심사해요. (요약 — 원문 문장으로 교체 예정)",
+      "[공통] 학점포기제 시행에 따른 장학 성적심사방식 안내 (2026.6.18)",
+      "https://www.hufs.ac.kr/bbs/hufs/2182/258155/artclView.do",
+      "장학대상학기의 직전학기 이수과목의 학점 포기 시 — 국가장학금 성적심사: 포기한 과목의 이수학점은 제외, 평점은 포함하여 심사. 교내장학금 성적심사: 학점포기 전 이수학점과 성적으로 심사. 교외장학금 성적심사: 교외장학기관의 내부 규정 및 선발 요건에 따라 상이",
     ),
   },
   catalog: [
-    // ELLT 전공필수 (실제)
-    c("ellt-gram1", "고급영어문법(1)", 3, "major", true),
-    c("ellt-gram2", "고급영어문법(2)", 3, "major", true),
-    c("ellt-cw1", "Critical Writing(1)", 2, "major", true),
-    c("ellt-cw2", "Critical Writing(2)", 2, "major", true),
-    c("ellt-ling1", "영어학개론(1)", 3, "major", true),
-    c("ellt-le", "언어공학개론", 3, "major", true),
-    // ELLT 전공선택 (과목명 가상)
-    c("ellt-ling2", "영어학개론(2)", 3, "major"),
-    c("ellt-phon", "영어음성음운론", 3, "major"),
-    c("ellt-syn", "영어통사론", 3, "major"),
-    c("ellt-debate", "영어토론실습", 2, "major"),
-    c("ellt-sem", "영어의미론", 3, "major"),
-    c("ellt-corpus", "코퍼스언어학", 3, "major"),
-    c("ellt-socio", "사회언어학", 3, "major"),
-    c("ellt-psycho", "심리언어학", 3, "major"),
-    c("ellt-nlp", "자연어처리입문", 3, "major"),
-    c("ellt-disc", "영어담화분석", 3, "major"),
-    c("ellt-prag", "영어화용론", 3, "major"),
-    // 경영 이중전공
-    c("biz-intro", "경영학개론", 2, "double", true),
-    c("biz-acc", "기초재무회계", 3, "double", true),
-    c("biz-ob", "조직행동", 3, "double", true),
-    c("biz-mkt", "마케팅관리", 3, "double", true),
-    c("biz-mis", "경영정보학개론", 3, "double"),
-    c("biz-fin", "재무관리", 3, "double"),
-    c("biz-ib", "국제경영론", 3, "double"),
-    c("biz-cb", "소비자행동", 2, "double"),
-    c("biz-nego", "협상론", 2, "double"),
-    c("biz-om", "운영관리", 3, "double"),
+    // ELLT 전공필수 (18~24학번)
+    ...list("major", 3, true, [
+      ["ellt-gram1", "고급영어문법(1)"],
+      ["ellt-gram2", "고급영어문법(2)"],
+      ["ellt-ling1", "영어학개론(1)"],
+      ["ellt-le", "언어공학개론"],
+    ]),
+    ...list("major", 2, true, [
+      ["ellt-cw1", "Critical Writing (1)"],
+      ["ellt-cw2", "Critical Writing (2)"],
+    ]),
+    // ELLT 실용영어: 2학점
+    ...list("major", 2, false, [
+      ["ellt-ir1", "Intensive Reading (1)"],
+      ["ellt-ir2", "Intensive Reading (2)"],
+      ["ellt-ise1", "Interacting in Spoken English (1)"],
+      ["ellt-ise2", "Interacting in Spoken English (2)"],
+      ["ellt-ora1", "Becoming a Great Orator (1)"],
+      ["ellt-ora2", "Becoming a Great Orator (2)"],
+      ["ellt-bc1", "Business Communication (1)"],
+      ["ellt-bc2", "Business Communication (2)"],
+      ["ellt-crw1", "Critical Reading and Writing (1)"],
+      ["ellt-crw2", "Critical Reading and Writing (2)"],
+      ["ellt-deb1", "Debating in English (1)"],
+      ["ellt-deb2", "Debating in English (2)"],
+      ["ellt-jrw1", "Journalism Reading and Writing (1)"],
+      ["ellt-jrw2", "Journalism Reading and Writing (2)"],
+      ["ellt-rw1", "Research Writing (1)"],
+      ["ellt-rw2", "Research Writing (2)"],
+    ]),
+    // ELLT 언어학이론·언어공학: 3학점
+    ...list("major", 3, false, [
+      ["ellt-ling2", "영어학개론(2)"],
+      ["ellt-prog1", "영어데이터 처리를 위한 프로그래밍(1)"],
+      ["ellt-prog2", "영어데이터 처리를 위한 프로그래밍(2)"],
+      ["ellt-morph", "영어형태론"],
+      ["ellt-syn", "영어구문론"],
+      ["ellt-phon", "영어음성학"],
+      ["ellt-phono", "영어음운론"],
+      ["ellt-sem", "영어의미론"],
+      ["ellt-hist", "영어사"],
+      ["ellt-cl", "컴퓨터와 영어학"],
+      ["ellt-stat", "영어데이터분석을 위한 통계"],
+      ["ellt-eda", "영어데이터분석"],
+      ["ellt-ml", "영어분석을 위한 기계학습"],
+      ["ellt-pe", "언어모델을 위한 프롬프트 엔지니어링"],
+      ["ellt-soc", "영어와사회"],
+      ["ellt-cog", "영어와인지"],
+      ["ellt-disc", "영어와담화"],
+      ["ellt-sla", "언어습득론"],
+      ["ellt-al", "응용언어학"],
+      ["ellt-psy", "심리언어학"],
+      ["ellt-nlp", "실용자연어처리"],
+      ["ellt-anlp", "응용자연어처리"],
+      ["ellt-sp", "실용음성처리"],
+      ["ellt-db", "영어와 데이터베이스"],
+      ["ellt-cap", "언어공학캡스톤디자인"],
+    ]),
+    // 경영 전공필수 10과목 (24학번까지, 이중전공생 포함): 30학점 → 과목당 3학점
+    ...list("double", 3, true, [
+      ["biz-intro", "경영학원론"],
+      ["biz-stat", "경영통계학"],
+      ["biz-acc", "기초재무회계"],
+      ["biz-acc2", "중급재무회계(1)"],
+      ["biz-mkt", "마케팅관리"],
+      ["biz-ob", "조직행동"],
+      ["biz-fin", "재무관리"],
+      ["biz-om", "운영관리"],
+      ["biz-ib", "국제경영론"],
+      ["biz-mis", "경영정보학개론"],
+    ]),
+    // 경영 전공선택 (과목명은 실제, 학점은 3학점으로 가정)
+    ...list("double", 3, false, [
+      ["biz-cb", "소비자행동"],
+      ["biz-hr", "인적자원관리"],
+      ["biz-inv", "투자론"],
+      ["biz-str", "전략경영"],
+      ["biz-mr", "마케팅리서치"],
+      ["biz-cost", "원가회계"],
+    ]),
     // 교양 (과목명·학점 가상)
-    c("lib-min1", "미네르바인문(1) 읽기와 쓰기", 3, "liberal"),
-    c("lib-min2", "미네르바인문(2) 읽기와 토의·토론", 3, "liberal"),
-    c("lib-fresh", "신입생세미나", 1, "liberal"),
-    c("lib-ct", "컴퓨팅사고", 3, "liberal"),
-    c("lib-lang", "언어와 문화", 3, "liberal"),
-    c("lib-phil", "철학의 이해", 3, "liberal"),
-    c("lib-stat", "통계의 이해", 3, "liberal"),
-    c("lib-career", "진로설계", 1, "liberal"),
-    c("lib-hist", "세계사의 이해", 3, "liberal"),
-    c("lib-econ", "경제학의 이해", 3, "liberal"),
-    c("lib-art", "예술과 삶", 2, "liberal"),
-    c("lib-eco", "기후와 환경", 2, "liberal"),
-    c("lib-write", "글쓰기 클리닉", 2, "liberal"),
+    ...list("liberal", 3, false, [
+      ["lib-min1", "미네르바인문(1) 읽기와 쓰기"],
+      ["lib-min2", "미네르바인문(2) 읽기와 토의·토론"],
+      ["lib-ct", "컴퓨팅사고"],
+      ["lib-lang", "언어와 문화"],
+      ["lib-phil", "철학의 이해"],
+      ["lib-stat", "통계의 이해"],
+      ["lib-hist", "세계사의 이해"],
+      ["lib-econ", "경제학의 이해"],
+    ]),
+    ...list("liberal", 2, false, [
+      ["lib-art", "예술과 삶"],
+      ["lib-eco", "기후와 환경"],
+      ["lib-write", "글쓰기 클리닉"],
+    ]),
+    ...list("liberal", 1, false, [
+      ["lib-fresh", "신입생세미나"],
+      ["lib-career", "진로설계"],
+    ]),
   ],
 };
 
 const t = (semester: number, rows: [string, Grade][]) => rows.map(([id, grade]) => ({ id, grade, semester }));
 
-// 시연 시나리오: 24학번 ELLT · 이중전공 경영 · 6학기 성적 확정 · 직전 학기 13학점, 평점 3.0
+// 시연 시나리오: 24학번 ELLT · 이중전공 경영 · 6학기 성적 확정 · 직전 학기 13학점, 평점 3.0.
+// 장학팀 안내의 예시(13학점/평점 3.0에서 2학점 D0 과목 포기)와 같은 숫자가 나오도록 맞췄습니다.
+export const DEMO_COURSE = "ellt-cw2";
 export const DEMO_PROFILE: Profile = {
   major: "ELLT학과",
   doubleMajor: "경영학부",
@@ -102,12 +162,12 @@ export const DEMO_PROFILE: Profile = {
   forfeitedCredits: 0,
   nationalScore: 85,
   courses: [
-    ...t(1, [["ellt-gram1", "B+"], ["ellt-cw1", "A0"], ["ellt-ling1", "B0"], ["lib-min1", "A0"], ["lib-fresh", "A+"], ["lib-ct", "B+"], ["lib-lang", "A0"]]),
-    ...t(2, [["ellt-gram2", "B0"], ["ellt-cw2", "B+"], ["ellt-ling2", "B+"], ["lib-min2", "A0"], ["lib-phil", "B0"], ["lib-stat", "C+"], ["lib-career", "A0"]]),
-    ...t(3, [["ellt-phon", "B+"], ["ellt-syn", "B0"], ["ellt-debate", "A0"], ["biz-acc", "C+"], ["lib-hist", "B+"], ["lib-econ", "B0"]]),
-    ...t(4, [["ellt-sem", "B+"], ["ellt-corpus", "A0"], ["biz-ob", "B0"], ["biz-mis", "B+"], ["lib-art", "A0"], ["lib-eco", "B+"]]),
-    ...t(5, [["ellt-socio", "B+"], ["ellt-psycho", "B0"], ["ellt-nlp", "A0"], ["biz-fin", "C+"], ["biz-cb", "B0"], ["lib-write", "B+"]]),
-    ...t(6, [["ellt-disc", "A0"], ["ellt-prag", "B+"], ["biz-ib", "B+"], ["biz-nego", "C0"], ["biz-intro", "D0"]]),
+    ...t(1, [["ellt-gram1", "B+"], ["ellt-ling1", "B0"], ["ellt-cw1", "A0"], ["lib-min1", "A0"], ["lib-fresh", "A+"], ["lib-ct", "B+"], ["lib-lang", "A0"]]),
+    ...t(2, [["ellt-gram2", "B0"], ["ellt-ling2", "B+"], ["ellt-ir2", "A0"], ["lib-min2", "A0"], ["lib-phil", "B0"], ["lib-stat", "C+"], ["lib-career", "A0"]]),
+    ...t(3, [["ellt-prog1", "B+"], ["ellt-ora1", "A0"], ["biz-intro", "B+"], ["biz-acc", "C+"], ["lib-hist", "B+"], ["lib-econ", "B0"]]),
+    ...t(4, [["ellt-prog2", "B0"], ["ellt-morph", "B+"], ["ellt-bc2", "A0"], ["biz-stat", "B0"], ["biz-ob", "B+"], ["lib-art", "A0"], ["lib-eco", "B+"]]),
+    ...t(5, [["ellt-syn", "B+"], ["ellt-phon", "A0"], ["biz-mkt", "B0"], ["biz-fin", "C+"], ["lib-write", "B+"]]),
+    ...t(6, [["ellt-sem", "A+"], ["ellt-phono", "B+"], ["biz-acc2", "B0"], ["ellt-deb2", "C0"], ["ellt-cw2", "D0"]]),
   ],
 };
 

@@ -50,6 +50,7 @@ export const GRADE_POINTS: Record<Grade, number> = {
 export const FORFEIT_CAP = 6; // 총 6학점 이내
 export const FORFEIT_MIN_SEMESTERS = 3; // 등록학기 3회 이상
 export const NATIONAL_MIN_CREDITS = 12;
+// shortcut: 성적 기준은 학자금 지원구간마다 다름(장학팀 안내). 구간 입력을 받게 되면 구간별 기준으로 교체
 export const NATIONAL_MIN_SCORE = 80;
 
 type Joined = TakenCourse & CatalogCourse;
@@ -180,7 +181,7 @@ export function forfeitPreview(profile: Profile, cur: Curriculum, courseId: stri
       creditsBefore,
       creditsAfter,
       before: nationalStatus(creditsBefore, profile.nationalScore),
-      // 직전 학기가 아닌 과목은 장학팀 안내를 검수하기 전까지 판정하지 않음
+      // 과거 학기 과목: "이미 장학심사를 받아 수혜하였다면 해당없음" — 수혜 여부를 모르므로 판정하지 않음
       after: inLastSemester ? nationalStatus(creditsAfter, profile.nationalScore) : "check",
     },
     campus: { credits: creditsBefore, gpa: gpa(lastCourses) },

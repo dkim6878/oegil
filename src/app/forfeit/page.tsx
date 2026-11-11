@@ -80,7 +80,7 @@ export default function Forfeit() {
       </h1>
       <p className="mt-2 leading-relaxed text-ink-soft">
         <Term word="학점포기가 뭐예요?">
-          이미 성적을 받은 과목을 성적표에서 지우는 제도예요. 2026-2학기부터 3학기 이상 등록한 학생이 총 {FORFEIT_CAP}학점까지 신청할 수 있어요.
+          이미 성적을 받은 과목의 성적을 지우는 제도예요. 2026-2학기부터 등록학기 3회 이상(2-1학기 이상) 재학생이 총 {FORFEIT_CAP}학점까지 신청할 수 있고, 전공필수 과목도 포기할 수 있어요.
         </Term>
       </p>
 
@@ -115,7 +115,7 @@ export default function Forfeit() {
               <p key={r} className="mt-2 leading-relaxed">{r}</p>
             ))}
             {p.eligible && <p className="mt-2 leading-relaxed">재수강 과목·외부 인정학점 같은 제외 대상이 아니에요.</p>}
-            <p className="mt-2 text-sm text-ink-soft">졸업학기, 교환·성적유보 학기는 계산하지 않아요. 해당하면 학사종합지원센터에 확인해 주세요.</p>
+            <p className="mt-2 text-sm text-ink-soft">휴학생, 수료생(졸업대기 포함), 졸업생은 신청할 수 없어요.</p>
             <SourceLine source={CURRICULUM.sources.forfeit} />
           </Card>
 
@@ -164,14 +164,14 @@ export default function Forfeit() {
             />
             <p className="mt-3 leading-relaxed">
               {!p.inLastSemester
-                ? "직전 학기 과목이 아니에요. 이 경우의 심사 기준은 팀이 아직 확인하지 못해서 판정하지 않았어요."
+                ? "직전 학기 과목이 아니에요. 포기 전 성적으로 이미 장학 심사를 받았다면 달라지지 않지만, 내 경우가 맞는지는 장학팀에 확인해 주세요."
                 : profile.nationalScore === undefined
                   ? "학교가 산출한 100점 만점 성적이 있어야 판정할 수 있어요. 4.5 평점을 임의로 환산하지 않아요."
                   : p.national.after === "fail"
                     ? `최소 ${NATIONAL_MIN_CREDITS}학점 기준에 ${Math.max(0, NATIONAL_MIN_CREDITS - p.national.creditsAfter)}학점 모자라요. 포기한 과목의 학점은 빠지고, 성적(${profile.nationalScore}점)은 그대로 포함돼요.`
                     : `최소 ${NATIONAL_MIN_CREDITS}학점 기준을 계속 채워요. 성적(${profile.nationalScore}점)은 그대로 포함돼요.`}
             </p>
-            <p className="mt-2 text-sm text-ink-soft">졸업학기, 기초·차상위 등 예외는 계산하지 않아요. 해당하면 장학팀에 확인해 주세요.</p>
+            <p className="mt-2 text-sm text-ink-soft">졸업학기, 성적유보학기, 교환, 인정학점, F학점, 재수강은 별도 규정이 적용되고, 성적 기준은 학자금 지원구간마다 달라요. 해당하면 장학팀(서울 02-2173-2137)에 확인해 주세요.</p>
             <SourceLine source={CURRICULUM.sources.scholarship} />
           </Card>
 
@@ -183,6 +183,15 @@ export default function Forfeit() {
             <p className="mt-2 leading-relaxed">
               포기하기 전의 {p.campus.credits}학점 · 평점 {p.campus.gpa.toFixed(2)} 기준으로 심사해요.
             </p>
+            <SourceLine source={CURRICULUM.sources.scholarship} />
+          </Card>
+
+          <Card>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-bold text-ink-soft">교외장학금</h3>
+              <StatusBadge status="check" />
+            </div>
+            <p className="mt-2 leading-relaxed">장학기관마다 심사 기준이 달라요. 받고 있거나 신청할 장학금의 공고를 확인해 주세요.</p>
             <SourceLine source={CURRICULUM.sources.scholarship} />
           </Card>
 

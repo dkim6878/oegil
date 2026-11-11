@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import type { Profile } from "./rules";
 
 // 프로필은 이 기기(브라우저)에만 저장합니다. 서버로 보내지 않습니다.
-const KEY = "oegil.profile.v1";
+const KEY = "oegil.profile.v2"; // v2: 과목 목록을 실제 교육과정으로 교체 (이전 저장분은 무시)
 const EVENT = "oegil-profile";
 
 function subscribe(cb: () => void) {

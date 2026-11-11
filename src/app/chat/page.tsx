@@ -12,7 +12,7 @@ import { forfeitPreview, graduationCheck, NATIONAL_MIN_CREDITS, type Profile, ty
 type Message = { from: "me" | "boo"; text: string; source?: Source; link?: { href: string; label: string } };
 
 const SUGGESTIONS = [
-  "경영학개론 포기하면 장학금 어떻게 돼?",
+  "Critical Writing (2) 포기하면 장학금 어떻게 돼?",
   "졸업까지 뭐가 남았어?",
   "컴퓨팅사고 꼭 들어야 해?",
   "지금 신청할 수 있는 장학금 있어?",
@@ -43,7 +43,7 @@ function answer(q: string, profile: Profile): Omit<Message, "from"> {
     const items = graduationCheck(profile, CURRICULUM);
     const missing = items.flatMap((i) => i.missing);
     return {
-      text: `졸업까지 ${items[0].need - items[0].done}학점 남았어요. ${missing.length ? `꼭 들어야 하는 과목은 ${missing.join(", ")}예요.` : "필수 과목은 다 들었어요."}`,
+      text: `졸업까지 ${items[0].need - items[0].done}학점 남았어요. ${missing.length ? `아직 안 들은 필수 과목은 ${missing.join(", ")}, 이렇게 ${missing.length}개예요.` : "필수 과목은 다 들었어요."}`,
       source: CURRICULUM.sources.credits,
       link: { href: "/results", label: "졸업요건 자세히 보기" },
     };

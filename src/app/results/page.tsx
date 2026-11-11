@@ -110,7 +110,7 @@ export default function Results() {
       </Card>
 
       <p className="mt-8 text-sm leading-relaxed text-ink-soft">
-        시제품이라 일부 과목명과 학점은 가상이에요. 팀이 확인하지 않은 규정은 판정하지 않고 &lsquo;확인 필요&rsquo;로 보여 드려요.
+        시제품이라 교양 과목과 예시 학생의 수강 내역은 가상이에요. 팀이 확인하지 않은 규정은 판정하지 않고 &lsquo;확인 필요&rsquo;로 보여 드려요.
       </p>
       <Link href="/" className="mt-2 inline-flex min-h-11 items-center font-bold text-primary-dark underline">
         내 정보 다시 입력하기

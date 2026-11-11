@@ -21,6 +21,8 @@ npm run lint    # 코드 검사
 npm run build   # 배포용 빌드
 ```
 
+팀 검수 화면(`/admin`)을 쓰려면 `.env.example`을 `.env.local`로 복사하고 `ADMIN_PASSWORD`를 정합니다.
+
 ## 폴더 구조
 
 | 위치 | 내용 |
@@ -28,12 +30,16 @@ npm run build   # 배포용 빌드
 | `src/lib/rules.ts` | 규칙 계산 (졸업요건, 학점포기, 장학 심사). 화면과 AI는 이 결과를 설명만 합니다. |
 | `src/lib/rules.test.ts` | 규칙 테스트. 시연 시나리오와 정답표가 그대로 나오는지 확인합니다. |
 | `src/lib/cases.ts` | 정답표용 가상 학생들 |
+| `src/lib/scholarships.ts` | 장학 공고 조건 비교 (조건 일치 / 추가 확인 필요 / 일부 조건 미충족) |
+| `src/lib/server/notices-db.ts` | 공고 저장소 (SQLite 파일 `data/oegil.db`, 저장소에 올라가지 않음) |
+| `src/app/api/notices/` | 공고 API. 승인된 공고는 누구나 읽고, 등록·승인은 검수 비밀번호가 필요합니다. |
+| `수동 정보 수집 필요 목록.docx` | 사람이 직접 해야 하는 일 목록. `npm run manual-tasks`로 다시 만듭니다. |
 | `정답표/` | 팀이 확인하는 정답표(CSV)와 확인 방법. 규칙이 바뀌면 `npx vitest run -u`로 다시 만듭니다. |
 | `src/lib/data.ts` | 교육과정, 출처, 예시 학생. **어떤 값이 실제이고 어떤 값이 가상인지 파일 맨 위에 적혀 있습니다.** |
 | `src/lib/boo.ts` | BooPose 매핑. 상황별 공식 포즈와 움직임을 여기서 바꿉니다. |
 | `src/lib/profile.ts` | 학생 프로필을 브라우저(localStorage)에만 저장합니다. |
 | `src/components/` | Boo, 상태 배지, 카드, 근거 보기 등 공용 화면 조각 |
-| `src/app/` | 화면: `/` 입력, `/results` 졸업요건, `/forfeit` 학점포기 미리 보기, `/chat` AI 상담, `/play` 부랑 놀기 |
+| `src/app/` | 화면: `/` 입력, `/results` 졸업요건, `/forfeit` 학점포기 미리 보기, `/scholarships` 맞춤 장학금, `/chat` AI 상담, `/play` 부랑 놀기, `/admin` 팀 검수 화면 |
 | `src/app/globals.css` | 디자인 토큰 (한국외대 공식 색상) |
 | `public/boo/` | 공식 Boo 이미지 (`360/`은 공식 360° 이미지). 수정하지 않고 그대로 사용합니다. |
 | `src/lib/motion.ts` | 움직임 설정 (스프링, 던지는 속도 계산) |

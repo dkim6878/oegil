@@ -29,6 +29,7 @@ const ICONS = {
   cap: "M2.8 9.5L12 5l9.2 4.5L12 14 2.8 9.5zM6.5 11.6V16c0 1.2 2.4 2.5 5.5 2.5s5.5-1.3 5.5-2.5v-4.4",
   swap: "M7 7.5h11M15 4.5l3 3-3 3M17 16.5H6M9 13.5l-3 3 3 3",
   chat: "M5 6h14v10.5h-8.5L5 20.5V6z",
+  award: "M12 14.5a5.5 5.5 0 100-11 5.5 5.5 0 000 11zM8.6 13.4L7 20.5l5-2.8 5 2.8-1.6-7.1",
   smile: "M3.5 12a8.5 8.5 0 1017 0 8.5 8.5 0 00-17 0M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2M9 9.6v.4M15 9.6v.4",
 } as const;
 export type IconName = keyof typeof ICONS;
@@ -240,6 +241,7 @@ export const btnGhost = `${btn} bg-primary-tint-strong text-primary-dark`;
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/results", label: "졸업요건", icon: "cap" },
   { href: "/forfeit", label: "학점포기", icon: "swap" },
+  { href: "/scholarships", label: "장학금", icon: "award" },
   { href: "/chat", label: "AI 상담", icon: "chat" },
   { href: "/play", label: "부랑 놀기", icon: "smile" },
 ];
@@ -257,7 +259,7 @@ export function Shell({ children, credit = true }: { children: ReactNode; credit
       </main>
       <nav
         aria-label="주요 메뉴"
-        className="glass sticky bottom-0 z-10 grid grid-cols-4 border-t border-ink/10 pb-[env(safe-area-inset-bottom)] md:top-0 md:order-first md:flex md:h-dvh md:w-20 md:shrink-0 md:flex-col md:gap-1 md:border-t-0 md:border-r md:px-2 md:py-4 lg:w-60 lg:p-4"
+        className="glass sticky bottom-0 z-10 grid grid-cols-5 border-t border-ink/10 pb-[env(safe-area-inset-bottom)] md:top-0 md:order-first md:flex md:h-dvh md:w-20 md:shrink-0 md:flex-col md:gap-1 md:border-t-0 md:border-r md:px-2 md:py-4 lg:w-60 lg:p-4"
       >
         <Link href="/" className="mb-4 hidden min-h-11 items-center justify-center text-lg font-extrabold tracking-tight text-primary md:flex lg:justify-start lg:px-4 lg:text-2xl">
           외길
@@ -269,7 +271,7 @@ export function Shell({ children, credit = true }: { children: ReactNode; credit
               key={t.href}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold transition-transform duration-100 active:scale-[0.96] md:rounded-2xl lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${
+              className={`flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold sm:text-xs transition-transform duration-100 active:scale-[0.96] md:rounded-2xl lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${
                 active ? "text-primary md:bg-primary-tint" : "text-ink-soft"
               }`}
             >

@@ -38,6 +38,9 @@ export type Profile = {
   courses: TakenCourse[];
   forfeitedCredits: number; // 이미 포기한 학점
   nationalScore?: number; // 학교가 산출한 100점 만점 성적 (학생 입력)
+  // 아래 둘은 장학금을 확인하고 싶을 때만 입력해요
+  incomeBracket?: number; // 학자금 지원구간. 0 = 기초·차상위, 1~10 = 구간
+  residence?: string; // 거주지 (시·도)
 };
 
 export type Curriculum = {
@@ -63,9 +66,9 @@ export const CAMPUS_BASE = { credits: 12, gpa: 2.0 }; // 면학·학생활동 �
 export const CAMPUS_MERIT = { credits: 14, gpa: 3.5 }; // 성적우수 장학 성적기준
 export const REGULAR_SEMESTERS = 8;
 
-type Joined = TakenCourse & CatalogCourse;
+export type Joined = TakenCourse & CatalogCourse;
 
-function join(profile: Profile, cur: Curriculum): Joined[] {
+export function join(profile: Profile, cur: Curriculum): Joined[] {
   return profile.courses.flatMap((t) => {
     const c = cur.catalog.find((c) => c.id === t.id);
     return c ? [{ ...c, ...t }] : [];
@@ -75,7 +78,7 @@ function join(profile: Profile, cur: Curriculum): Joined[] {
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const credits = (cs: Joined[]) => sum(cs.map((c) => c.credits));
 /** 이수학점: F는 취득한 학점이 아니에요 */
-const earned = (cs: Joined[]) => credits(cs.filter((c) => c.grade !== "F"));
+export const earned = (cs: Joined[]) => credits(cs.filter((c) => c.grade !== "F"));
 
 export function gpa(cs: { credits: number; grade: Grade }[]): number {
   const total = sum(cs.map((c) => c.credits));

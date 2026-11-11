@@ -166,12 +166,11 @@ export default function Results() {
           <section aria-labelledby="scholarship-heading">
             <h2 id="scholarship-heading" className="text-xl font-bold">맞춤 장학금</h2>
             <Card className="mt-3">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="font-semibold">교외장학금 (○○재단)</h3>
-                <StatusBadge status="check" />
-              </div>
-              <p className="mt-2 leading-relaxed">거주지·성적 조건은 맞아요. 소득구간을 입력하면 판정할 수 있어요.</p>
-              <p className="mt-2 text-sm text-ink-soft">화면 설명용 가상 공고예요. 실제 공고는 팀이 검수한 뒤에 보여 드려요.</p>
+              <p className="leading-relaxed">팀이 확인한 장학 공고를 내 조건과 비교해서, 맞는 조건과 부족한 조건을 알려 드려요.</p>
+              <Link href="/scholarships" className="mt-3 flex min-h-11 w-fit items-center gap-1 font-bold text-primary-dark underline underline-offset-4">
+                장학금 보러 가기
+                <Icon name="chevronRight" className="h-4 w-4" />
+              </Link>
             </Card>
           </section>
 

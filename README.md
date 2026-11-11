@@ -4,6 +4,55 @@
 
 지금은 **시연 시나리오를 가상 데이터로 눌러 볼 수 있는 시제품**입니다. AI 상담은 미리 정해 둔 답변이고, 서버·DB·공고 수집은 아직 없습니다.
 
+## 팀원 시작하기
+
+코드는 비공개 GitHub 저장소 https://github.com/dkim6878/oegil 에 있습니다. 초대받은 사람만 볼 수 있습니다.
+
+### 처음 한 번
+
+1. [github.com](https://github.com)에서 계정을 만들고 아이디를 개발 담당에게 보냅니다. 초대 메일이 오면 수락합니다.
+2. [Node.js LTS](https://nodejs.org)와 [Git](https://git-scm.com/downloads)을 설치합니다.
+3. 터미널에서 아래를 차례로 실행합니다.
+
+```bash
+git clone https://github.com/dkim6878/oegil.git
+cd oegil
+npm install
+npm run dev
+```
+
+브라우저에서 http://localhost:3000 이 열리면 준비가 끝난 것입니다.
+
+### 작업할 때마다
+
+```bash
+git switch main && git pull        # 1. 최신 코드 받기
+git switch -c 내이름/할-일          # 2. 내 작업 공간(브랜치) 만들기
+# ... 코드를 고칩니다 ...
+npm test && npm run build          # 3. 깨진 곳이 없는지 확인
+git add -A && git commit -m "무엇을 바꿨는지 한 줄"
+git push -u origin HEAD            # 4. GitHub에 올리기
+```
+
+올린 뒤 GitHub 저장소 페이지에서 **Compare & pull request**를 눌러 합치기 요청(PR)을 만들고, 다른 팀원 한 명이 본 뒤 **Merge**합니다. Claude Code를 쓴다면 "새 브랜치에서 작업하고 PR 올려 줘"라고 하면 위 과정을 대신 해 줍니다.
+
+### 지킬 것
+
+- **`main`에 바로 올리지 않습니다.** `main`은 공유 사이트에 나가는 코드입니다. 항상 브랜치 → PR → 합치기 순서로 합니다.
+- **같은 화면을 두 사람이 동시에 고치지 않습니다.** 아래 표에 담당을 적고 시작합니다.
+- **비밀번호와 API 키는 `.env.local`에만 둡니다.** 코드, 커밋, 채팅에 넣지 않습니다. 이 파일은 저장소에 올라가지 않으므로 각자 `.env.example`을 복사해서 만듭니다.
+- **규칙(`src/lib/rules.ts`)이나 정답표가 바뀌면 PR에 꼭 적습니다.** 학사 규정 담당이 확인한 뒤 합칩니다.
+
+| 담당 화면 | 파일 | 담당자 |
+|---|---|---|
+| 첫 화면·정보 입력 | `src/app/page.tsx` | |
+| 졸업요건 | `src/app/results/` | |
+| 학점포기 | `src/app/forfeit/` | |
+| 장학금 | `src/app/scholarships/` | |
+| AI 상담 | `src/app/chat/` | |
+| 규칙·데이터 | `src/lib/` | |
+| 공용 화면 조각 | `src/components/` | |
+
 ## 내 컴퓨터에서 실행하기
 
 Node.js 20 이상이 필요합니다.

@@ -4,12 +4,14 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Boo } from "@/components/Boo";
-import { NoProfile, Shell, SourceLine } from "@/components/ui";
+import { BooCredit, Compare, Icon, NoProfile, Shell, SourceLine } from "@/components/ui";
 import { CURRICULUM } from "@/lib/data";
+import { spring } from "@/lib/motion";
 import { useProfile } from "@/lib/profile";
 import { forfeitPreview, graduationCheck, NATIONAL_MIN_CREDITS, type Profile, type Source } from "@/lib/rules";
 
-type Message = { from: "me" | "boo"; text: string; source?: Source; link?: { href: string; label: string } };
+type CompareRow = { label: string; before: number; after: number; decimals?: number; suffix?: string; tone?: "ink" | "primary" | "warn" | "fail" };
+type Message = { from: "me" | "boo"; text: string; rows?: CompareRow[]; source?: Source; link?: { href: string; label: string } };
 
 const SUGGESTIONS = [
   "Critical Writing (2) 포기하면 장학금 어떻게 돼?",
@@ -34,7 +36,16 @@ function answer(q: string, profile: Profile): Omit<Message, "from"> {
     parts.push("교내장학금은 포기 전 기준으로 심사해서 영향이 없어요.");
     const req = p.graduation.find((g) => g.before.unit === "과목");
     if (req) parts.push(`${req.before.label}는 ${req.before.done}/${req.before.need} → ${req.after.done}/${req.after.need}과목이 돼서 다시 들어야 해요.`);
-    return { text: parts.join(" "), source: CURRICULUM.sources.scholarship, link: { href: "/forfeit", label: "학점포기 미리 보기 열기" } };
+    return {
+      text: parts.join(" "),
+      // 답변 안에 계산 결과를 그대로 보여줘요 (학점포기 화면과 같은 숫자)
+      rows: [
+        { label: "그 학기 평점", before: p.gpa.before, after: p.gpa.after, decimals: 2, tone: "primary" },
+        { label: "국가장학금 이수학점", before: p.national.creditsBefore, after: p.national.creditsAfter, suffix: "학점", tone: p.national.after === "fail" ? "fail" : "ink" },
+      ],
+      source: CURRICULUM.sources.scholarship,
+      link: { href: "/forfeit", label: "학점포기 미리 보기 열기" },
+    };
   }
   if (q.includes("컴퓨팅")) {
     return { text: "이 규정은 팀이 아직 확인하지 못했어요. 잘못 안내하지 않으려고 '확인 필요'로 둘게요. 학사종합지원센터 공지를 확인해 주세요." };
@@ -82,11 +93,12 @@ export default function Chat() {
   };
 
   return (
-    <Shell>
+    <Shell credit={false}>
       <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col md:mx-auto md:min-h-[calc(100dvh-5rem)] md:max-w-2xl">
       <div className="flex justify-center">
         <Boo moment={thinking ? "thinking" : messages.length > 1 ? "explaining" : "greeting"} size={130} />
       </div>
+      <BooCredit className="mt-1" />
 
       <ol className="mt-4 flex flex-col gap-3" aria-live="polite">
         {messages.map((m, i) => (
@@ -94,13 +106,22 @@ export default function Chat() {
             key={i}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={spring}
             className={`max-w-[88%] rounded-3xl px-4 py-3 leading-relaxed ${m.from === "me" ? "self-end rounded-br-lg bg-primary text-white" : "self-start rounded-bl-lg bg-boo-tint"}`}
           >
             <span className="sr-only">{m.from === "me" ? "나: " : "부: "}</span>
             {m.text}
+            {m.rows && (
+              <div className="mt-3 divide-y divide-surface/70 rounded-2xl bg-white px-4 py-1">
+                {m.rows.map((r) => (
+                  <Compare key={r.label} {...r} />
+                ))}
+              </div>
+            )}
             {m.link && (
-              <Link href={m.link.href} className="mt-2 flex min-h-11 items-center font-bold text-primary-dark underline">
-                {m.link.label} ›
+              <Link href={m.link.href} className="mt-2 flex min-h-11 w-fit items-center gap-1 font-bold text-primary-dark underline underline-offset-4">
+                {m.link.label}
+                <Icon name="chevronRight" className="h-4 w-4" />
               </Link>
             )}
             {m.source && <SourceLine source={m.source} />}
@@ -111,7 +132,7 @@ export default function Chat() {
 
       <div className="mt-5 flex flex-col gap-2">
         {SUGGESTIONS.map((s) => (
-          <button key={s} type="button" onClick={() => ask(s)} disabled={thinking} className="min-h-12 rounded-2xl border-2 border-surface bg-white px-4 text-left font-semibold text-primary-dark transition active:translate-y-0.5 disabled:opacity-50">
+          <button key={s} type="button" onClick={() => ask(s)} disabled={thinking} className="min-h-12 cursor-pointer rounded-2xl bg-white px-4 py-2 text-left font-semibold text-primary-dark transition-transform duration-100 active:scale-[0.98] disabled:opacity-50">
             {s}
           </button>
         ))}
@@ -129,7 +150,7 @@ export default function Chat() {
           <span className="sr-only">부에게 질문하기</span>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="부에게 물어보기" className="min-h-12 w-full rounded-2xl bg-surface-soft px-4 focus:outline-2 focus:outline-primary" />
         </label>
-        <button type="submit" disabled={!input.trim() || thinking} className="min-h-12 rounded-2xl bg-primary px-5 font-bold text-white disabled:opacity-40">
+        <button type="submit" disabled={!input.trim() || thinking} className="min-h-12 cursor-pointer rounded-2xl bg-primary px-5 font-bold text-white transition-transform duration-100 active:scale-[0.96] disabled:opacity-40">
           보내기
         </button>
       </form>

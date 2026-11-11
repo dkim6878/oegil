@@ -5,8 +5,9 @@
   --color-primary: #146e7a; /* HUFS Green */
   --color-primary-dark: #0f5560;
   --color-primary-tint: #e7f1f2;
+  --color-primary-tint-strong: #b9d7db; /* 보조 버튼: 흰 바탕에서도 버튼으로 보이게 */
   --color-ink: #002d56; /* HUFS Navy */
-  --color-ink-soft: #4a5f78; /* 보조 글씨 (흰 배경에서 AA 통과) */
+  --color-ink-soft: #40546c; /* 보조 글씨 (흰 바탕 7.7:1, 회색 바탕 7.1:1) */
   --color-accent: #8d7150; /* HUFS Gold */
   --color-accent-tint: #f4efe8;
   --color-surface: #dadad3; /* HUFS Gray */
@@ -59,6 +60,22 @@ h2 {
     background: white;
     backdrop-filter: none;
     border-color: var(--color-ink);
+  }
+}
+
+/* 첫 화면 등장: 스크립트가 꺼져 있어도 내용은 보여요 (CSS만으로 움직임) */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
   }
 }
 

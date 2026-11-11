@@ -1,10 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig, useDragControls } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { spring } from "@/lib/motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { project, spring, springSheet } from "@/lib/motion";
 import type { Source, Status } from "@/lib/rules";
 import { Boo } from "./Boo";
 
@@ -29,6 +29,7 @@ const ICONS = {
   cap: "M2.8 9.5L12 5l9.2 4.5L12 14 2.8 9.5zM6.5 11.6V16c0 1.2 2.4 2.5 5.5 2.5s5.5-1.3 5.5-2.5v-4.4",
   swap: "M7 7.5h11M15 4.5l3 3-3 3M17 16.5H6M9 13.5l-3 3 3 3",
   chat: "M5 6h14v10.5h-8.5L5 20.5V6z",
+  smile: "M3.5 12a8.5 8.5 0 1017 0 8.5 8.5 0 00-17 0M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2M9 9.6v.4M15 9.6v.4",
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -122,29 +123,141 @@ export function AnimatedNumber({ to, decimals = 0 }: { to: number; decimals?: nu
   );
 }
 
+const TONE = { ink: "text-ink", primary: "text-primary-dark", warn: "text-warn", fail: "text-fail" } as const;
+
+/** 지금 → 포기하면: 두 값을 나란히 보여주는 한 줄 */
+export function Compare({
+  label,
+  before,
+  after,
+  decimals = 0,
+  suffix,
+  tone = "ink",
+}: {
+  label: ReactNode;
+  before: number;
+  after: number;
+  decimals?: number;
+  suffix?: string;
+  tone?: keyof typeof TONE;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <p className="min-w-0 font-semibold">{label}</p>
+      <p className="flex shrink-0 items-baseline gap-2 tabular-nums">
+        <span className="sr-only">지금</span>
+        <span className="text-lg font-semibold text-ink-soft">{before.toFixed(decimals)}</span>
+        <Icon name="arrowRight" className="h-4 w-4 self-center text-ink-soft" />
+        <span className="sr-only">포기하면</span>
+        <span className={`text-2xl font-extrabold ${TONE[tone]}`}>
+          <AnimatedNumber to={after} decimals={decimals} />
+        </span>
+        {suffix && <span className="text-sm font-semibold text-ink-soft">{suffix}</span>}
+      </p>
+    </div>
+  );
+}
+
+/** 캐릭터 저작권 표기 (지식출판콘텐츠원 사용 안내의 필수 표기) */
+export function BooCredit({ className = "" }: { className?: string }) {
+  return <p className={`text-center text-xs text-ink-soft ${className}`}>Boo©한국외국어대학교 지식출판콘텐츠원</p>;
+}
+
+/**
+ * 아래에서 올라오는 시트. 손잡이를 끌어내리거나, 바깥을 누르거나, 닫기 버튼·Esc로 닫아요.
+ * <dialog>를 써서 포커스가 시트 안에 머물고, 닫으면 열었던 버튼으로 돌아가요.
+ */
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const drag = useDragControls();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || !open || dialog.open) return;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
+    >
+      <motion.div className="absolute inset-0 bg-ink/40" initial={false} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
+      <motion.div
+        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[86dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-ink/20"
+        initial={false}
+        animate={{ y: open ? 0 : "100%" }}
+        transition={springSheet}
+        onAnimationComplete={() => {
+          if (!open) ref.current?.close();
+        }}
+        drag="y"
+        dragControls={drag}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0.04, bottom: 1 }}
+        onDragEnd={(_, info) => {
+          // 손을 뗀 속도까지 더해서, 절반 넘게 내려갈 것 같으면 닫아요
+          if (info.offset.y + project(info.velocity.y) > 160) onClose();
+        }}
+      >
+        <div className="shrink-0 cursor-grab touch-none px-5 pt-3 pb-2 active:cursor-grabbing" onPointerDown={(e) => drag.start(e)}>
+          <div aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-surface" />
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              onPointerDown={(e) => e.stopPropagation()}
+              aria-label="닫기"
+              className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-soft transition-transform duration-100 active:scale-90"
+            >
+              <Icon name="x" className="h-6 w-6" />
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">{children}</div>
+      </motion.div>
+    </dialog>
+  );
+}
+
 // 버튼은 두 가지뿐: 주 버튼(채움)과 보조 버튼(옅은 바탕). 누르는 순간 살짝 줄어들어요.
 export const btn =
   "flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-lg font-bold transition-transform duration-100 ease-out [touch-action:manipulation] active:scale-[0.97] disabled:opacity-40";
 export const btnPrimary = `${btn} bg-primary text-white`;
-export const btnGhost = `${btn} bg-primary-tint text-primary-dark`;
+export const btnGhost = `${btn} bg-primary-tint-strong text-primary-dark`;
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/results", label: "졸업요건", icon: "cap" },
   { href: "/forfeit", label: "학점포기", icon: "swap" },
   { href: "/chat", label: "AI 상담", icon: "chat" },
+  { href: "/play", label: "부랑 놀기", icon: "smile" },
 ];
 
 /** 화면 틀: 휴대폰은 아래 탭, 태블릿은 왼쪽 아이콘 줄, 넓은 화면은 왼쪽 메뉴 */
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, credit = true }: { children: ReactNode; credit?: boolean }) {
   const path = usePathname();
   return (
     <>
-      <main className="min-w-0 flex-1 bg-surface-soft px-5 pt-6 pb-8 md:px-8 md:py-10 lg:px-12">
-        <div className="mx-auto w-full md:max-w-3xl lg:max-w-5xl">{children}</div>
+      <main id="main" className="min-w-0 flex-1 bg-surface-soft px-5 pt-6 pb-8 md:px-8 md:py-10 lg:px-12">
+        <div className="mx-auto w-full md:max-w-3xl lg:max-w-5xl">
+          {children}
+          {credit && <BooCredit className="mt-10" />}
+        </div>
       </main>
       <nav
         aria-label="주요 메뉴"
-        className="glass sticky bottom-0 z-10 grid grid-cols-3 border-t border-ink/10 pb-[env(safe-area-inset-bottom)] md:top-0 md:order-first md:flex md:h-dvh md:w-20 md:shrink-0 md:flex-col md:gap-1 md:border-t-0 md:border-r md:px-2 md:py-4 lg:w-60 lg:p-4"
+        className="glass sticky bottom-0 z-10 grid grid-cols-4 border-t border-ink/10 pb-[env(safe-area-inset-bottom)] md:top-0 md:order-first md:flex md:h-dvh md:w-20 md:shrink-0 md:flex-col md:gap-1 md:border-t-0 md:border-r md:px-2 md:py-4 lg:w-60 lg:p-4"
       >
         <Link href="/" className="mb-4 hidden min-h-11 items-center justify-center text-lg font-extrabold tracking-tight text-primary md:flex lg:justify-start lg:px-4 lg:text-2xl">
           외길

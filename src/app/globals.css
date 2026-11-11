@@ -135,12 +135,26 @@ h2 {
   }
 }
 
-/* 빛이 휘는 유리 (휴대폰 탭 바에만 시험 적용). 크롬 계열에서만 켜져요: ui.tsx의 Motion이 data-lens를 붙여요. */
-@media (max-width: 767px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
-  html[data-lens] .glass-lens {
-    background: linear-gradient(135deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.24));
-    -webkit-backdrop-filter: url(#lens) blur(3px) saturate(180%);
-    backdrop-filter: url(#lens) blur(3px) saturate(180%);
+/*
+  빛이 휘는 유리. 모든 유리(탭 바, 위쪽 바, 버튼, 칩, 검색창, 입력창, 시트)에 똑같이 적용해요.
+  크롬 계열에서만 켜져요: ui.tsx의 Motion이 <html>에 data-lens를 붙이고 #lens 필터를 그려요.
+  사파리·파이어폭스는 위의 흐린 유리 그대로예요.
+*/
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html[data-lens] .glass {
+    /* 유리 위 글자가 뒤의 글자와 겹쳐 읽기 어렵지 않게, 뒤는 형태만 보일 만큼 흐려요 */
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.36));
+    -webkit-backdrop-filter: url(#lens) blur(9px) saturate(180%);
+    backdrop-filter: url(#lens) blur(9px) saturate(180%);
+  }
+  html[data-lens] .glass-dark {
+    -webkit-backdrop-filter: url(#lens) blur(9px) saturate(160%);
+    backdrop-filter: url(#lens) blur(9px) saturate(160%);
+  }
+  /* 시트는 글이 많아서 더 불투명하게 두고, 가장자리만 휘게 해요 */
+  html[data-lens] .glass-sheet {
+    -webkit-backdrop-filter: url(#lens) blur(14px) saturate(150%);
+    backdrop-filter: url(#lens) blur(14px) saturate(150%);
   }
 }
 

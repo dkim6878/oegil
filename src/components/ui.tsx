@@ -35,11 +35,22 @@ export function Motion({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       {children}
-      {/* 유리 가장자리에서 뒤의 그림이 휘어 보이게 하는 필터 (globals.css의 .glass-lens가 써요) */}
+      {/*
+        유리 가장자리에서 뒤의 그림이 휘어 보이게 하는 필터 (globals.css의 .glass가 써요).
+        유리 크기와 상관없이 가장자리 몇 px만 휘게 하려고, 가장자리로 갈수록 낮아지는 "볼록한 면"을 만들고(흐림),
+        그 면의 기울기를 조명 계산으로 읽어(빨강 = 가로, 초록 = 세로) 그만큼 뒤 그림을 안쪽에서 끌어와요.
+      */}
       <svg aria-hidden width="0" height="0" className="absolute">
-        <filter id="lens" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
-          <feImage href={LENS_MAP} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
-          <feDisplacementMap in="SourceGraphic" in2="map" scale="0.35" xChannelSelector="R" yChannelSelector="G" />
+        <filter id="lens" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="bump" />
+          <feDiffuseLighting in="bump" surfaceScale="22" diffuseConstant="0.7071" lightingColor="#ff0000" result="x">
+            <feDistantLight azimuth="180" elevation="45" />
+          </feDiffuseLighting>
+          <feDiffuseLighting in="bump" surfaceScale="22" diffuseConstant="0.7071" lightingColor="#00ff00" result="y">
+            <feDistantLight azimuth="270" elevation="45" />
+          </feDiffuseLighting>
+          <feBlend in="x" in2="y" mode="screen" result="map" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="70" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
     </MotionConfig>
@@ -49,13 +60,6 @@ export function Motion({ children }: { children: ReactNode }) {
 // 마지막으로 누른 곳의 가로 위치. 시트가 누른 버튼 쪽에서 자라나게 하려고 기억해요.
 let lastTapX = 0;
 
-// 휘는 정도를 색으로 적은 지도: 가운데(회색)는 그대로, 가장자리로 갈수록 안쪽으로 당겨요.
-const LENS_MAP = `data:image/svg+xml,${encodeURIComponent(
-  "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' preserveAspectRatio='none'><defs>" +
-    "<linearGradient id='x' x1='0' x2='1' y1='0' y2='0'><stop offset='0' stop-color='rgb(255,128,128)'/><stop offset='0.18' stop-color='rgb(128,128,128)'/><stop offset='0.82' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(0,128,128)'/></linearGradient>" +
-    "<linearGradient id='y' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='rgb(128,255,128)'/><stop offset='0.3' stop-color='rgb(128,128,128)'/><stop offset='0.7' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(128,0,128)'/></linearGradient>" +
-    "</defs><rect width='100' height='100' fill='url(#x)'/><rect width='100' height='100' fill='url(#y)' style='mix-blend-mode:lighten' opacity='0.5'/></svg>",
-)}`;
 
 // 아이콘은 이 한 벌만 씁니다 (24px 격자, 같은 선 굵기). 글자(›, ×, →)를 아이콘처럼 쓰지 않아요.
 const ICONS = {
@@ -304,7 +308,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     >
       <motion.div className="absolute inset-0 bg-ink/40" initial={false} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
       <motion.div
-        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[86dvh] w-full max-w-lg flex-col rounded-t-[2rem] border border-white/75 bg-white/80 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-ink/20 backdrop-blur-2xl backdrop-saturate-150 md:bottom-6 md:rounded-[2rem] [@media(prefers-reduced-transparency:reduce)]:bg-white"
+        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[86dvh] w-full max-w-lg flex-col rounded-t-[2rem] glass-sheet border border-white/75 bg-white/80 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-ink/20 backdrop-blur-2xl backdrop-saturate-150 md:bottom-6 md:rounded-[2rem] [@media(prefers-reduced-transparency:reduce)]:bg-white"
         initial={false}
         style={{ transformOrigin: `${originX}% 100%` }}
         animate={open ? { y: 0, scale: 1, opacity: 1 } : { y: 48, scale: 0.55, opacity: 0 }}
@@ -484,7 +488,7 @@ export function Nav() {
     <nav
       aria-label="주요 메뉴"
       data-compact={compact || undefined}
-      className="glass glass-lens fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex w-fit gap-1 rounded-full p-1.5 md:sticky md:inset-x-auto md:top-4 md:bottom-auto md:mx-0 md:my-4 md:ml-4 md:h-[calc(100dvh-2rem)] md:w-20 md:shrink-0 md:flex-col md:gap-2 md:rounded-[2rem] md:p-3 lg:w-60 lg:p-4 max-md:origin-bottom max-md:transition-[scale,translate] max-md:duration-300 max-md:ease-out max-md:data-compact:translate-y-1.5 max-md:data-compact:scale-[0.82]"
+      className="glass fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex w-fit gap-1 rounded-full p-1.5 md:sticky md:inset-x-auto md:top-4 md:bottom-auto md:mx-0 md:my-4 md:ml-4 md:h-[calc(100dvh-2rem)] md:w-20 md:shrink-0 md:flex-col md:gap-2 md:rounded-[2rem] md:p-3 lg:w-60 lg:p-4 max-md:origin-bottom max-md:transition-[scale,translate] max-md:duration-300 max-md:ease-out max-md:data-compact:translate-y-1.5 max-md:data-compact:scale-[0.82]"
     >
       <Link href="/" aria-label="외길 첫 화면" className="mb-4 hidden min-h-12 items-center justify-center gap-2.5 text-2xl font-extrabold tracking-tight text-primary md:flex lg:justify-start lg:px-2">
         <Logo className="h-9 w-9" />

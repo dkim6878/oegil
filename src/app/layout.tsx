@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import { Motion } from "@/components/ui";
+import { Motion, Nav } from "@/components/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,7 +24,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           본문으로 건너뛰기
         </a>
         <div className="flex min-h-dvh w-full flex-col md:flex-row">
-          <Motion>{children}</Motion>
+          <Motion>
+            <Nav />
+            {children}
+          </Motion>
         </div>
       </body>
     </html>

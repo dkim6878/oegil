@@ -4,15 +4,58 @@ import { AnimatePresence, motion, MotionConfig, useDragControls } from "framer-m
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { project, spring, springSheet } from "@/lib/motion";
 import type { Source, Status } from "@/lib/rules";
 import { Boo } from "./Boo";
 
 /** 기기의 "동작 줄이기" 설정을 따릅니다 */
 export function Motion({ children }: { children: ReactNode }) {
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  useEffect(() => {
+    // 빛이 휘는 유리는 크롬 계열 브라우저만 그릴 수 있어요. 사파리·파이어폭스는 흐린 유리 그대로예요.
+    if ("userAgentData" in navigator) document.documentElement.dataset.lens = "";
+    const onDown = (e: PointerEvent) => {
+      lastTapX = e.clientX;
+    };
+    // 유리 위 반짝임이 마우스를 따라가요
+    const onMove = (e: PointerEvent) => {
+      const glass = e.pointerType === "mouse" && e.target instanceof Element ? e.target.closest<HTMLElement>(".glass") : null;
+      if (!glass) return;
+      const box = glass.getBoundingClientRect();
+      glass.style.setProperty("--gx", `${e.clientX - box.left}px`);
+      glass.style.setProperty("--gy", `${e.clientY - box.top}px`);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("pointermove", onMove);
+    };
+  }, []);
+  return (
+    <MotionConfig reducedMotion="user">
+      {children}
+      {/* 유리 가장자리에서 뒤의 그림이 휘어 보이게 하는 필터 (globals.css의 .glass-lens가 써요) */}
+      <svg aria-hidden width="0" height="0" className="absolute">
+        <filter id="lens" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
+          <feImage href={LENS_MAP} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="0.35" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+    </MotionConfig>
+  );
 }
+
+// 마지막으로 누른 곳의 가로 위치. 시트가 누른 버튼 쪽에서 자라나게 하려고 기억해요.
+let lastTapX = 0;
+
+// 휘는 정도를 색으로 적은 지도: 가운데(회색)는 그대로, 가장자리로 갈수록 안쪽으로 당겨요.
+const LENS_MAP = `data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' preserveAspectRatio='none'><defs>" +
+    "<linearGradient id='x' x1='0' x2='1' y1='0' y2='0'><stop offset='0' stop-color='rgb(255,128,128)'/><stop offset='0.18' stop-color='rgb(128,128,128)'/><stop offset='0.82' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(0,128,128)'/></linearGradient>" +
+    "<linearGradient id='y' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='rgb(128,255,128)'/><stop offset='0.3' stop-color='rgb(128,128,128)'/><stop offset='0.7' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(128,0,128)'/></linearGradient>" +
+    "</defs><rect width='100' height='100' fill='url(#x)'/><rect width='100' height='100' fill='url(#y)' style='mix-blend-mode:lighten' opacity='0.5'/></svg>",
+)}`;
 
 // 아이콘은 이 한 벌만 씁니다 (24px 격자, 같은 선 굵기). 글자(›, ×, →)를 아이콘처럼 쓰지 않아요.
 const ICONS = {
@@ -228,6 +271,16 @@ export function BooCredit({ className = "" }: { className?: string }) {
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useDragControls();
+  // 열리는 순간에 누른 곳을 기억해 두고, 그쪽에서 자라났다가 그쪽으로 줄어들어요
+  const [wasOpen, setWasOpen] = useState(open);
+  const [originX, setOriginX] = useState(50);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      const width = Math.min(window.innerWidth, 512);
+      setOriginX(Math.max(0, Math.min(100, ((lastTapX - (window.innerWidth - width) / 2) / width) * 100)));
+    }
+  }
 
   useEffect(() => {
     const dialog = ref.current;
@@ -253,7 +306,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       <motion.div
         className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[86dvh] w-full max-w-lg flex-col rounded-t-[2rem] border border-white/75 bg-white/80 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-ink/20 backdrop-blur-2xl backdrop-saturate-150 md:bottom-6 md:rounded-[2rem] [@media(prefers-reduced-transparency:reduce)]:bg-white"
         initial={false}
-        animate={{ y: open ? 0 : "100%" }}
+        style={{ transformOrigin: `${originX}% 100%` }}
+        animate={open ? { y: 0, scale: 1, opacity: 1 } : { y: 48, scale: 0.55, opacity: 0 }}
         transition={springSheet}
         onAnimationComplete={() => {
           if (!open) ref.current?.close();
@@ -406,19 +460,45 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/chat", label: "AI 상담", icon: "chat" },
 ];
 
-/** 화면 틀: 휴대폰은 아래에 떠 있는 유리 탭 바, 태블릿·넓은 화면은 왼쪽에 떠 있는 유리 메뉴 */
-export function Shell({ children, credit = true, wide = false }: { children: ReactNode; credit?: boolean; wide?: boolean }) {
+/**
+ * 탭 바. 화면이 바뀌어도 그대로 남아 있어서, 고른 탭 표시가 미끄러져 갈 수 있어요.
+ * 휴대폰은 아래에 떠 있는 유리 탭 바, 태블릿·넓은 화면은 왼쪽에 떠 있는 유리 메뉴예요.
+ */
+export function Nav() {
   const path = usePathname();
+  // 휴대폰: 아래로 내리면 탭 바가 작아지고, 위로 올리면 다시 커져요
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setCompact(y > last && y > 80);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  if (!TABS.some((t) => t.href === path)) return null;
   return (
-    <>
-      <nav
-        aria-label="주요 메뉴"
-        className="glass fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex w-fit gap-1 rounded-full p-1.5 md:sticky md:inset-x-auto md:top-4 md:bottom-auto md:mx-0 md:my-4 md:ml-4 md:h-[calc(100dvh-2rem)] md:w-20 md:shrink-0 md:flex-col md:gap-2 md:rounded-[2rem] md:p-3 lg:w-60 lg:p-4"
-      >
-        <Link href="/" aria-label="외길 첫 화면" className="mb-4 hidden min-h-12 items-center justify-center gap-2.5 text-2xl font-extrabold tracking-tight text-primary md:flex lg:justify-start lg:px-2">
-          <Logo className="h-9 w-9" />
-          <span className="hidden lg:inline">외길</span>
-        </Link>
+    <nav
+      aria-label="주요 메뉴"
+      data-compact={compact || undefined}
+      className="glass glass-lens fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex w-fit gap-1 rounded-full p-1.5 md:sticky md:inset-x-auto md:top-4 md:bottom-auto md:mx-0 md:my-4 md:ml-4 md:h-[calc(100dvh-2rem)] md:w-20 md:shrink-0 md:flex-col md:gap-2 md:rounded-[2rem] md:p-3 lg:w-60 lg:p-4 max-md:origin-bottom max-md:transition-[scale,translate] max-md:duration-300 max-md:ease-out max-md:data-compact:translate-y-1.5 max-md:data-compact:scale-[0.82]"
+    >
+      <Link href="/" aria-label="외길 첫 화면" className="mb-4 hidden min-h-12 items-center justify-center gap-2.5 text-2xl font-extrabold tracking-tight text-primary md:flex lg:justify-start lg:px-2">
+        <Logo className="h-9 w-9" />
+        <span className="hidden lg:inline">외길</span>
+      </Link>
+      <div className="relative flex gap-1 md:flex-col md:gap-2">
+        {/* 고른 탭의 흰 알약: 탭을 바꾸면 물방울처럼 늘어났다가 미끄러져 가요. 칸 크기(탭 + 간격)만큼 옮겨요. */}
+        <span
+          aria-hidden
+          style={{ "--i": TABS.findIndex((t) => t.href === path) } as CSSProperties}
+          className="pointer-events-none absolute top-0 left-0 h-13 w-16 translate-x-[calc(var(--i)*4.25rem)] transition-[translate] duration-500 ease-[cubic-bezier(0.3,1.35,0.5,1)] motion-reduce:transition-none md:h-14 md:w-full md:translate-x-0 md:translate-y-[calc(var(--i)*4rem)]"
+        >
+          <span key={path} className="tab-drop block h-full w-full rounded-full bg-white shadow-[0_2px_10px_rgb(0_45_86/0.14)]" />
+        </span>
         {TABS.map((t) => {
           const active = path === t.href;
           return (
@@ -427,36 +507,42 @@ export function Shell({ children, credit = true, wide = false }: { children: Rea
               href={t.href}
               aria-label={t.label}
               aria-current={active ? "page" : undefined}
-              className={`flex h-13 w-16 items-center justify-center gap-3 rounded-full font-bold transition-transform duration-100 active:scale-[0.94] md:h-14 md:w-full lg:justify-start lg:px-4 ${
-                active ? "bg-white text-primary-dark shadow-[0_2px_10px_rgb(0_45_86/0.14)]" : "text-ink-soft"
-              }`}
+              className={`relative flex h-13 w-16 items-center justify-center rounded-full font-bold transition-transform duration-100 active:scale-[0.94] md:h-14 md:w-full lg:justify-start lg:px-4 ${active ? "text-primary-dark" : "text-ink-soft"}`}
             >
-              <Icon name={t.icon} className="h-6 w-6" />
-              <span className="hidden lg:inline">{t.label}</span>
+              <span className="relative flex items-center gap-3">
+                <Icon name={t.icon} className="h-6 w-6" />
+                <span className="hidden lg:inline">{t.label}</span>
+              </span>
             </Link>
           );
         })}
-        <div className="mt-auto hidden px-2 lg:block">
-          <HufsSignature className="h-7" />
-          <p className="mt-3 text-sm leading-relaxed text-ink-soft">입력한 내용은 이 기기에만 저장돼요.</p>
-        </div>
-      </nav>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between rounded-b-3xl !border-x-0 !border-t-0 px-5 md:hidden">
-          <Link href="/" className="flex min-h-11 items-center gap-2 text-xl font-extrabold tracking-tight text-primary">
-            <Logo className="h-7 w-7" />
-            외길
-          </Link>
-          <HufsSignature className="h-6" />
-        </header>
-        <main id="main" className="flex-1 px-4 pt-5 pb-28 md:px-8 md:py-10">
-          <div className={`mx-auto w-full max-w-2xl ${wide ? "xl:max-w-6xl" : ""}`}>
-            {children}
-            {credit && <BooCredit className="mt-10" />}
-          </div>
-        </main>
       </div>
-    </>
+      <div className="mt-auto hidden px-2 lg:block">
+        <HufsSignature className="h-7" />
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">입력한 내용은 이 기기에만 저장돼요.</p>
+      </div>
+    </nav>
+  );
+}
+
+/** 화면 틀: 탭 바 옆(휴대폰에서는 위)의 본문 자리 */
+export function Shell({ children, credit = true, wide = false }: { children: ReactNode; credit?: boolean; wide?: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between rounded-b-3xl !border-x-0 !border-t-0 px-5 md:hidden">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-xl font-extrabold tracking-tight text-primary">
+          <Logo className="h-7 w-7" />
+          외길
+        </Link>
+        <HufsSignature className="h-6" />
+      </header>
+      <main id="main" className="flex-1 px-4 pt-5 pb-28 md:px-8 md:py-10">
+        <div className={`mx-auto w-full max-w-2xl ${wide ? "xl:max-w-6xl" : ""}`}>
+          {children}
+          {credit && <BooCredit className="mt-10" />}
+        </div>
+      </main>
+    </div>
   );
 }
 

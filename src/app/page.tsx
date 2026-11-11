@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Boo, Confetti } from "@/components/Boo";
+import { ScanCourses } from "@/components/Scan";
 import { BooCredit, btnGhost, btnPrimary, Compare, HufsSignature, Icon, Logo, StatusBadge, Term } from "@/components/ui";
 import { courseType, CURRICULUM, DEMO_COURSE, DEMO_PROFILE } from "@/lib/data";
 import { spring } from "@/lib/motion";
@@ -265,6 +266,8 @@ export default function Onboarding() {
                 </ul>
               )}
               {query.trim() && matches.length === 0 && <p className="text-ink-soft">찾는 과목이 없어요. 직접 입력은 곧 추가할게요.</p>}
+
+              <ScanCourses catalog={catalog.filter((c) => !picked.some((p) => p.id === c.id))} semester={picked.at(-1)?.semester ?? 1} onAdd={(courses) => setPicked((ps) => [...ps, ...courses.filter((c) => !ps.some((p) => p.id === c.id))])} />
 
               {picked.length === 0 ? (
                 <button type="button" className={btnGhost} onClick={() => (setPicked(DEMO_PROFILE.courses), setScore(DEMO_PROFILE.nationalScore))}>

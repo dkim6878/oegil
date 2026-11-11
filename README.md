@@ -80,6 +80,7 @@ npm run build   # 배포용 빌드
 | `src/lib/rules.test.ts` | 규칙 테스트. 시연 시나리오와 정답표가 그대로 나오는지 확인합니다. |
 | `src/lib/cases.ts` | 정답표용 가상 학생들 |
 | `src/lib/scholarships.ts` | 장학 공고 조건 비교 (조건 일치 / 추가 확인 필요 / 일부 조건 미충족) |
+| `src/lib/scan.ts`, `src/lib/ocr.ts` | 사진으로 과목 담기. `ocr.ts`가 캡처 속 글자를 **기기 안에서** 읽고(Tesseract.js), `scan.ts`가 우리가 아는 과목을 찾습니다. 학생이 고른 과목만 담습니다. |
 | `src/lib/server/notices-db.ts` | 공고 저장소 (SQLite 파일 `data/oegil.db`, 저장소에 올라가지 않음) |
 | `src/app/api/notices/` | 공고 API. 승인된 공고는 누구나 읽고, 등록·승인은 검수 비밀번호가 필요합니다. |
 | `수동 정보 수집 필요 목록.docx` | 사람이 직접 해야 하는 일 목록. `npm run manual-tasks`로 다시 만듭니다. |

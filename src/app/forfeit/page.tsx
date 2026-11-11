@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Boo } from "@/components/Boo";
 import { btnPrimary, Card, Compare, NoProfile, Sheet, Shell, SourceLine, StatusBadge, Term } from "@/components/ui";
 import { courseType, CURRICULUM } from "@/lib/data";
+import { CAMPUS_LINES, nationalText } from "@/lib/explain";
 import { useProfile } from "@/lib/profile";
-import { FORFEIT_CAP, forfeitPreview, lastSemester, NATIONAL_MIN_CREDITS, type CatalogCourse, type TakenCourse } from "@/lib/rules";
+import { FORFEIT_CAP, forfeitPreview, isRequired, lastSemester, type CatalogCourse, type Status, type TakenCourse } from "@/lib/rules";
 
 type Row = CatalogCourse & TakenCourse;
 
@@ -72,12 +73,17 @@ export default function Forfeit() {
 
   const worse = !!p && p.national.before === "ok" && p.national.after === "fail";
   const bad = !!p && (!p.eligible || worse);
-  const dropsRequired = !!p && p.graduation.some((g) => g.before.unit === "과목");
+  const dropsRequired = !!p && p.graduation.some((g) => isRequired(g.before.key));
+  // 신청 가능 여부: 안 되는 이유가 있으면 불가, 우리가 판정 못 한 게 있으면 확인 필요
+  const eligibility: Status = !p || !p.eligible ? "fail" : p.cautions.length ? "check" : "ok";
+  const eligibilityLabel = { ok: "가능", check: "확인 필요", fail: "불가" }[eligibility as "ok" | "check" | "fail"];
   const headline = !p
     ? ""
     : !p.eligible
       ? "이 과목은 포기 신청을 할 수 없어요."
-      : worse
+      : p.cautions.length
+        ? "신청할 수 있는지 먼저 확인이 필요해요."
+        : worse
         ? p.gpa.after > p.gpa.before
           ? "성적표 평점은 오르지만, 국가장학금 기준에는 못 미치게 돼요."
           : "포기하면 국가장학금 기준에 못 미치게 돼요."
@@ -139,7 +145,7 @@ export default function Forfeit() {
                   <p className="text-xl leading-snug font-bold">{headline}</p>
                 </div>
                 <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-ink/10 pt-4">
-                  <li><StatusBadge status={p.eligible ? "ok" : "fail"} label={p.eligible ? "신청 가능" : "신청 불가"} /></li>
+                  <li><StatusBadge status={eligibility} label={`신청 ${eligibilityLabel}`} /></li>
                   <li><StatusBadge status={p.graduation.length ? "warn" : "ok"} label={p.graduation.length ? "졸업요건 주의" : "졸업요건 영향 없음"} /></li>
                   <li>
                     <StatusBadge
@@ -154,11 +160,17 @@ export default function Forfeit() {
               <section aria-labelledby="eligible-heading">
                 <h2 id="eligible-heading" className="text-xl font-bold">신청할 수 있나요?</h2>
                 <Card className="mt-3">
+                  <div className="flex justify-end">
+                    <StatusBadge status={eligibility} label={eligibilityLabel} />
+                  </div>
                   <Compare label="누적 포기학점" before={p.capBefore} after={p.capAfter} suffix={`/ ${FORFEIT_CAP}학점`} tone={p.capAfter > FORFEIT_CAP ? "fail" : "ink"} />
                   {p.reasons.map((r) => (
                     <p key={r} className="mt-2 leading-relaxed">{r}</p>
                   ))}
-                  {p.eligible && <p className="mt-2 leading-relaxed">재수강 과목·외부 인정학점 같은 제외 대상이 아니에요.</p>}
+                  {p.cautions.map((c) => (
+                    <p key={c} className="mt-2 leading-relaxed">{c}</p>
+                  ))}
+                  {eligibility === "ok" && <p className="mt-2 leading-relaxed">재수강 과목·외부 인정학점 같은 제외 대상이 아니에요.</p>}
                   <p className="mt-2 text-sm text-ink-soft">휴학생, 수료생(졸업대기 포함), 졸업생은 신청할 수 없어요.</p>
                   <SourceLine source={CURRICULUM.sources.forfeit} />
                 </Card>
@@ -176,7 +188,7 @@ export default function Forfeit() {
                         before={before.done}
                         after={after.done}
                         suffix={`/ ${after.need}${after.unit}`}
-                        tone={before.unit === "과목" ? "warn" : "ink"}
+                        tone={isRequired(before.key) ? "warn" : "ink"}
                       />
                     ))}
                   </div>
@@ -206,18 +218,11 @@ export default function Forfeit() {
                       </span>
                     </div>
                     <Compare label="직전 학기 이수학점" before={p.national.creditsBefore} after={p.national.creditsAfter} suffix="학점" tone={p.national.after === "fail" ? "fail" : "ink"} />
-                    <p className="leading-relaxed">
-                      {!p.inLastSemester
-                        ? "직전 학기 과목이 아니에요. 포기 전 성적으로 이미 장학 심사를 받았다면 달라지지 않지만, 내 경우가 맞는지는 장학팀에 확인해 주세요."
-                        : profile.nationalScore === undefined
-                          ? "학교가 산출한 100점 만점 성적이 있어야 판정할 수 있어요. 4.5 평점을 임의로 환산하지 않아요."
-                          : p.national.after === "fail"
-                            ? `최소 ${NATIONAL_MIN_CREDITS}학점 기준에 ${Math.max(0, NATIONAL_MIN_CREDITS - p.national.creditsAfter)}학점 모자라요. 포기한 과목의 학점은 빠지고, 성적(${profile.nationalScore}점)은 그대로 포함돼요.`
-                            : `최소 ${NATIONAL_MIN_CREDITS}학점 기준을 계속 채워요. 성적(${profile.nationalScore}점)은 그대로 포함돼요.`}
-                    </p>
+                    <p className="leading-relaxed">{nationalText(p, profile.nationalScore)}</p>
                     <p className="mt-2 text-sm leading-relaxed text-ink-soft">
                       졸업학기, 성적유보학기, 교환, 인정학점, F학점, 재수강은 별도 규정이 적용되고, 성적 기준은 학자금 지원구간마다 달라요. 해당하면 장학팀(서울 02-2173-2137)에 확인해 주세요.
                     </p>
+                    <SourceLine source={CURRICULUM.sources.national} />
                   </div>
 
                   <div className="py-4">
@@ -228,6 +233,16 @@ export default function Forfeit() {
                     <p className="mt-1 leading-relaxed">
                       포기하기 전의 {p.campus.credits}학점 · 평점 {p.campus.gpa.toFixed(2)} 기준으로 심사해요.
                     </p>
+                    <ul className="mt-2 flex flex-col gap-1">
+                      {CAMPUS_LINES.map((l) => (
+                        <li key={l.key} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="text-ink-soft">{l.label}</span>
+                          <StatusBadge status={p.campus[l.key]} />
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-sm text-ink-soft">장학 종류별 추가 요건은 매 학기 신청 공지를 확인해 주세요.</p>
+                    <SourceLine source={CURRICULUM.sources.campus} />
                   </div>
 
                   <div className="py-4">

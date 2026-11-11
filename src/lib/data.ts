@@ -1,29 +1,36 @@
-// 프로토타입용 데이터.
+// 규칙에 쓰는 데이터. 대상: ELLT학과 2023·2024학번, 이중전공 경영학부.
 // 실제 자료 (출처는 아래 sources): 졸업학점 배분, ELLT 과목명·학점·전공필수, 경영 전공필수 10과목,
-//   학점포기 공고, 장학 성적심사 안내.
-// 가상 자료: 교양 과목명·학점, 경영 전공선택 과목의 학점(3학점으로 가정), 예시 학생의 수강 내역과 성적.
+//   교양필수 구성(19학점), 학점포기 공고, 장학 성적심사 안내, 교내장학 성적기준.
+// 2차 출처 (팀 확인 필요): 국가장학금 성적기준 — 한국장학재단 원문 페이지를 열지 못해 대학 공지의 인용을 따랐습니다.
+// 가상 자료: 교양 선택 과목명·학점, '컴퓨팅사고'·'핵심인문기초' 과목명(영역만 실제),
+//   경영 전공선택 과목의 학점(3학점으로 가정), 예시 학생의 수강 내역과 성적.
 // 아직 반영하지 않은 규정: ELLT 이론 34·실용 12학점 요건, 경영통계학 대체 과목(비즈니스통계학 등),
-//   경영대학 졸업요건(영어성적 등 5개 중 택 1), 공인 영어 시험 졸업 기준.
-import type { Area, CatalogCourse, Curriculum, Grade, Profile, Source } from "./rules";
+//   경영대학 졸업요건(영어성적 등 5개 중 택 1), 공인 영어 시험 졸업 기준, 편입생 규정.
+// 2023·2024학번은 위 출처들이 같은 기준(2015~2024, 18~24학번)을 적용하므로 규칙을 나누지 않았습니다.
+import type { Area, CatalogCourse, Curriculum, Grade, LiberalGroup, Profile, Source } from "./rules";
 
 const CHECKED = "2026-11-11";
-const VERSION = "시제품 v0.2";
+const VERSION = "v0.3";
 
 const src = (title: string, url: string | null, evidence: string): Source => ({
   title, url, evidence, checked: CHECKED, version: VERSION,
 });
 
 type Row = [id: string, name: string];
-const list = (area: Area, credits: number, required: boolean, rows: Row[]): CatalogCourse[] =>
-  rows.map(([id, name]) => ({ id, name, credits, area, required }));
+const list = (area: Area, credits: number, required: boolean, rows: Row[], group?: LiberalGroup): CatalogCourse[] =>
+  rows.map(([id, name]) => ({ id, name, credits, area, required, ...(group && { group }) }));
 
 export const CURRICULUM: Curriculum = {
-  credits: { total: 134, major: 54, double: 42, liberal: 32 },
+  credits: { total: 134, major: 54, majorSingle: 70, double: 42, liberal: 32 },
+  liberalAreas: [
+    { group: "software", label: "소프트웨어 기초 영역", min: 3 },
+    { group: "core", label: "핵심인문기초 영역", min: 2 },
+  ],
   sources: {
     credits: src(
       "졸업이수학점 (서울캠퍼스 2015~2024학년도 입학생)",
       "https://www.hufs.ac.kr/hufs/11373/subview.do",
-      "모든대학 이중전공: 전공 54, 이중전공 42, 교양 32, 졸업학점 합계 134",
+      "모든대학(사범대학, AI융합대학 제외) — 이중전공: 전공 54, 이중전공 42, 교양 32 / 전공심화(단일전공): 전공 70, 교양 32 / 졸업학점 합계 134",
     ),
     majorRequired: src(
       "[필독] 전공필수 교과목, 이론/실용 학점, 공인 영어 시험 졸업 기준 (ELLT학과)",
@@ -34,6 +41,21 @@ export const CURRICULUM: Curriculum = {
       "[최종] 경영대학 졸업요건 충족을 위한 필수이수과목 변경 안내 (2025.3.10)",
       "https://biz.hufs.ac.kr/bbs/biz/1382/221324/artclView.do",
       "변경 전 (24학번까지 적용) 전공필수 교과목(10과목): 경영학원론, 기초재무회계(구 회계원리), 경영통계학, 운영관리, 마케팅관리, 조직행동, 재무관리, 중급재무회계(1)(구 재무회계(1)), 국제경영론, 경영정보학개론 … 2025년 1학기에 경영학 이중 전공 시험에 합격한 23학번 학생의 경우, 기존과 동일 (전공필수 10과목)하게 적용",
+    ),
+    liberalRequired: src(
+      "교양필수이수학점 (영어대학 등)",
+      "https://www.hufs.ac.kr/hufs/11374/subview.do",
+      "미네르바인문(1)·(2), 대학외국어1·2: 필수(총 12학점) / 소프트웨어 기초: 필수(최소 3학점 이수) / 핵심인문기초: 필수(최소 2학점 이수) / 신입생세미나, HUFS Career: 필수(총 2학점) — 전체교양학점 중 교양필수 19학점 + 선택 13학점 수강",
+    ),
+    national: src(
+      "국가장학금 Ⅰ유형 성적기준 (한국장학재단) — 재단 원문 확인 필요",
+      "https://www.kosaf.go.kr/",
+      "직전학기 12학점 이상 이수자로 100점 만점의 80점 이상 성적을 획득한 자. 단, 성적이 70~80점 미만인 경우 C학점 경고제 후 2회까지만 수혜 가능 (대학 공지에 인용된 재단 기준)",
+    ),
+    campus: src(
+      "교내장학 수혜 최소 요건 및 성적 기준 (최종 업데이트 2025.9.1)",
+      "https://www.hufs.ac.kr/hufs/11393/subview.do",
+      "정규 8학기 이내 재학생, 직전 정규학기 성적 기준. 성적우수: 직전 정규학기 14학점 이상, 평점평균 3.5 이상 / 면학·학과(부)장 특별·가족·고시·학생자치: 직전 정규학기 12학점 이상, 평점평균 2.0 이상",
     ),
     forfeit: src(
       "[공통] 학점포기제 변경 공고 (2026-2학기부터 적용)",
@@ -127,13 +149,22 @@ export const CURRICULUM: Curriculum = {
       ["biz-mr", "마케팅리서치"],
       ["biz-cost", "원가회계"],
     ]),
-    // 교양 (과목명·학점 가상)
-    ...list("liberal", 3, false, [
+    // 교양필수: 정해진 과목 (실제). 대학외국어 id는 이전 예시 데이터와 맞추려고 그대로 둡니다.
+    ...list("liberal", 3, true, [
       ["lib-min1", "미네르바인문(1) 읽기와 쓰기"],
       ["lib-min2", "미네르바인문(2) 읽기와 토의·토론"],
-      ["lib-ct", "컴퓨팅사고"],
-      ["lib-lang", "언어와 문화"],
-      ["lib-phil", "철학의 이해"],
+      ["lib-lang", "대학외국어1"],
+      ["lib-phil", "대학외국어2"],
+    ]),
+    ...list("liberal", 1, true, [
+      ["lib-fresh", "신입생세미나"],
+      ["lib-career", "HUFS Career"],
+    ]),
+    // 교양필수: 영역 최소학점 (영역은 실제, 과목명은 가상)
+    ...list("liberal", 3, false, [["lib-ct", "컴퓨팅사고"]], "software"),
+    ...list("liberal", 2, false, [["lib-write", "핵심인문기초 (예시 과목)"]], "core"),
+    // 교양 선택 (과목명·학점 가상)
+    ...list("liberal", 3, false, [
       ["lib-stat", "통계의 이해"],
       ["lib-hist", "세계사의 이해"],
       ["lib-econ", "경제학의 이해"],
@@ -141,11 +172,6 @@ export const CURRICULUM: Curriculum = {
     ...list("liberal", 2, false, [
       ["lib-art", "예술과 삶"],
       ["lib-eco", "기후와 환경"],
-      ["lib-write", "글쓰기 클리닉"],
-    ]),
-    ...list("liberal", 1, false, [
-      ["lib-fresh", "신입생세미나"],
-      ["lib-career", "진로설계"],
     ]),
   ],
 };

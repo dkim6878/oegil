@@ -204,7 +204,7 @@ export default function Onboarding() {
                 경영학부 <Icon name="chevronRight" className="h-5 w-5 text-ink-soft" />
               </button>
               <button type="button" className={option} onClick={() => (setDoubleMajor(null), next())}>
-                안 해요 <Icon name="chevronRight" className="h-5 w-5 text-ink-soft" />
+                안 해요 (전공심화) <Icon name="chevronRight" className="h-5 w-5 text-ink-soft" />
               </button>
               <button type="button" className={option} disabled>
                 다른 전공 <span className="text-sm font-semibold">준비 중</span>

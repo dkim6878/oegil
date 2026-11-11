@@ -7,7 +7,7 @@ import { btn, Card, Icon, NoProfile, Shell, SourceLine, StatusBadge, Term } from
 import { CURRICULUM } from "@/lib/data";
 import { spring } from "@/lib/motion";
 import { useProfile } from "@/lib/profile";
-import { graduationCheck, lastSemester, type GradItem } from "@/lib/rules";
+import { graduationCheck, isRequired, lastSemester, type GradItem } from "@/lib/rules";
 
 // 막대 한 줄로 134학점이 어떻게 채워졌는지 보여줍니다. 영역 이름과 숫자는 글자로도 함께 적어요.
 const AREAS: { key: GradItem["key"]; label: string; bar: string }[] = [
@@ -19,6 +19,7 @@ const AREAS: { key: GradItem["key"]; label: string; bar: string }[] = [
 const TERMS: Partial<Record<GradItem["key"], string>> = {
   majorRequired: "졸업하려면 반드시 들어야 하는 주전공 과목이에요.",
   doubleRequired: "이중전공에서 반드시 들어야 하는 과목이에요.",
+  liberalRequired: "모든 학생이 반드시 채워야 하는 교양이에요. 정해진 과목과 영역별 최소 학점이 있어요.",
 };
 
 export default function Results() {
@@ -35,7 +36,7 @@ export default function Results() {
     const item = by(a.key);
     return item ? [{ ...a, item }] : [];
   });
-  const required = items.filter((i) => i.unit === "과목");
+  const required = items.filter((i) => isRequired(i.key));
   const missingCount = required.reduce((n, i) => n + i.missing.length, 0);
   const credits = (name: string) => CURRICULUM.catalog.find((c) => c.name === name)?.credits;
 
@@ -132,7 +133,7 @@ export default function Results() {
                     <h3 className="font-semibold text-ink-soft">
                       <Term word={item.label}>{TERMS[item.key]}</Term>
                     </h3>
-                    <StatusBadge status={item.status} label={item.missing.length ? `${item.missing.length}과목 남음` : "다 들었어요"} />
+                    <StatusBadge status={item.status} label={item.missing.length ? `${item.missing.length}개 남음` : "다 채웠어요"} />
                   </div>
                   {item.missing.length > 0 && (
                     <ul className="mt-3 flex flex-col gap-2">
@@ -145,7 +146,7 @@ export default function Results() {
                     </ul>
                   )}
                   <p className="mt-3 text-sm text-ink-soft tabular-nums">
-                    {item.need}과목 중 {item.done}과목을 들었어요.
+                    {item.need}{item.unit} 중 {item.done}{item.unit}을 채웠어요.
                   </p>
                   <SourceLine source={item.source} />
                 </div>

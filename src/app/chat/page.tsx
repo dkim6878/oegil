@@ -8,7 +8,7 @@ import { BooCredit, Compare, Icon, NoProfile, Shell, SourceLine } from "@/compon
 import { CURRICULUM } from "@/lib/data";
 import { spring } from "@/lib/motion";
 import { useProfile } from "@/lib/profile";
-import { forfeitPreview, graduationCheck, NATIONAL_MIN_CREDITS, type Profile, type Source } from "@/lib/rules";
+import { forfeitPreview, graduationCheck, isRequired, NATIONAL_MIN_CREDITS, type Profile, type Source } from "@/lib/rules";
 
 type CompareRow = { label: string; before: number; after: number; decimals?: number; suffix?: string; tone?: "ink" | "primary" | "warn" | "fail" };
 type Message = { from: "me" | "boo"; text: string; rows?: CompareRow[]; source?: Source; link?: { href: string; label: string } };
@@ -34,8 +34,8 @@ function answer(q: string, profile: Profile): Omit<Message, "from"> {
     else if (p.national.after === "check") parts.push("국가장학금은 제가 확실히 판정할 수 없어서 '확인 필요'로 둘게요.");
     else parts.push("국가장학금 이수학점 기준은 계속 채워요.");
     parts.push("교내장학금은 포기 전 기준으로 심사해서 영향이 없어요.");
-    const req = p.graduation.find((g) => g.before.unit === "과목");
-    if (req) parts.push(`${req.before.label}는 ${req.before.done}/${req.before.need} → ${req.after.done}/${req.after.need}과목이 돼서 다시 들어야 해요.`);
+    const req = p.graduation.find((g) => isRequired(g.before.key));
+    if (req) parts.push(`${req.before.label}는 ${req.before.done}/${req.before.need} → ${req.after.done}/${req.after.need}${req.after.unit}이 돼서 다시 채워야 해요.`);
     return {
       text: parts.join(" "),
       // 답변 안에 계산 결과를 그대로 보여줘요 (학점포기 화면과 같은 숫자)

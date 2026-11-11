@@ -26,7 +26,9 @@ npm run build   # 배포용 빌드
 | 위치 | 내용 |
 |---|---|
 | `src/lib/rules.ts` | 규칙 계산 (졸업요건, 학점포기, 장학 심사). 화면과 AI는 이 결과를 설명만 합니다. |
-| `src/lib/rules.test.ts` | 정답표 테스트. 시연 시나리오의 숫자가 그대로 나오는지 확인합니다. |
+| `src/lib/rules.test.ts` | 규칙 테스트. 시연 시나리오와 정답표가 그대로 나오는지 확인합니다. |
+| `src/lib/cases.ts` | 정답표용 가상 학생들 |
+| `정답표/` | 팀이 확인하는 정답표(CSV)와 확인 방법. 규칙이 바뀌면 `npx vitest run -u`로 다시 만듭니다. |
 | `src/lib/data.ts` | 교육과정, 출처, 예시 학생. **어떤 값이 실제이고 어떤 값이 가상인지 파일 맨 위에 적혀 있습니다.** |
 | `src/lib/boo.ts` | BooPose 매핑. 상황별 공식 포즈와 움직임을 여기서 바꿉니다. |
 | `src/lib/profile.ts` | 학생 프로필을 브라우저(localStorage)에만 저장합니다. |

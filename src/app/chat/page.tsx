@@ -1,0 +1,137 @@
+"use client";
+
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Boo } from "@/components/Boo";
+import { NoProfile, Shell, SourceLine } from "@/components/ui";
+import { CURRICULUM } from "@/lib/data";
+import { useProfile } from "@/lib/profile";
+import { forfeitPreview, graduationCheck, NATIONAL_MIN_CREDITS, type Profile, type Source } from "@/lib/rules";
+
+type Message = { from: "me" | "boo"; text: string; source?: Source; link?: { href: string; label: string } };
+
+const SUGGESTIONS = [
+  "경영학개론 포기하면 장학금 어떻게 돼?",
+  "졸업까지 뭐가 남았어?",
+  "컴퓨팅사고 꼭 들어야 해?",
+  "지금 신청할 수 있는 장학금 있어?",
+];
+
+// 시제품: 미리 정해 둔 답변. 숫자는 모두 규칙 코드가 계산하고, 여기서는 문장만 만듭니다.
+// (본선에서는 CLOVA Studio가 질문을 이해해 같은 계산 함수를 고르게 됩니다.)
+function answer(q: string, profile: Profile): Omit<Message, "from"> {
+  if (q.includes("포기")) {
+    const course = CURRICULUM.catalog.find((c) => q.includes(c.name) && profile.courses.some((t) => t.id === c.id));
+    const p = course && forfeitPreview(profile, CURRICULUM, course.id);
+    if (!p) return { text: "어떤 과목을 포기할지 과목 이름을 같이 알려 주세요. 들은 과목 중에서 찾아볼게요." };
+    const parts = [`${p.course.name}(${p.course.grade}, ${p.course.credits}학점)을 포기하면 그 학기 평점은 ${p.gpa.before.toFixed(2)} → ${p.gpa.after.toFixed(2)}이 돼요.`];
+    if (!p.eligible) parts.unshift(`그런데 이 과목은 신청할 수 없어요. ${p.reasons.join(" ")}`);
+    if (p.national.after === "fail")
+      parts.push(`하지만 국가장학금은 이수학점이 ${p.national.creditsBefore} → ${p.national.creditsAfter}학점이 되어 최소 ${NATIONAL_MIN_CREDITS}학점 기준에 못 미쳐요.`);
+    else if (p.national.after === "check") parts.push("국가장학금은 제가 확실히 판정할 수 없어서 '확인 필요'로 둘게요.");
+    else parts.push("국가장학금 이수학점 기준은 계속 채워요.");
+    parts.push("교내장학금은 포기 전 기준으로 심사해서 영향이 없어요.");
+    const req = p.graduation.find((g) => g.before.unit === "과목");
+    if (req) parts.push(`${req.before.label}는 ${req.before.done}/${req.before.need} → ${req.after.done}/${req.after.need}과목이 돼서 다시 들어야 해요.`);
+    return { text: parts.join(" "), source: CURRICULUM.sources.scholarship, link: { href: "/forfeit", label: "학점포기 미리 보기 열기" } };
+  }
+  if (q.includes("컴퓨팅")) {
+    return { text: "이 규정은 팀이 아직 확인하지 못했어요. 잘못 안내하지 않으려고 '확인 필요'로 둘게요. 학사종합지원센터 공지를 확인해 주세요." };
+  }
+  if (q.includes("졸업") || q.includes("남았")) {
+    const items = graduationCheck(profile, CURRICULUM);
+    const missing = items.flatMap((i) => i.missing);
+    return {
+      text: `졸업까지 ${items[0].need - items[0].done}학점 남았어요. ${missing.length ? `꼭 들어야 하는 과목은 ${missing.join(", ")}예요.` : "필수 과목은 다 들었어요."}`,
+      source: CURRICULUM.sources.credits,
+      link: { href: "/results", label: "졸업요건 자세히 보기" },
+    };
+  }
+  if (q.includes("장학")) {
+    return { text: "지금은 설명용 가상 공고 1건만 있어요. ○○재단 장학금은 거주지·성적 조건은 맞지만, 소득구간을 입력하지 않아서 '확인 필요'예요. 실제 공고는 팀이 검수한 뒤에 보여 드릴게요." };
+  }
+  return { text: "아직 시제품이라 정해진 질문 몇 가지만 답할 수 있어요. 아래 예시 질문을 눌러 보세요." };
+}
+
+export default function Chat() {
+  const profile = useProfile();
+  const [messages, setMessages] = useState<Message[]>([
+    { from: "boo", text: "안녕하세요, 부예요. 궁금한 걸 물어보세요. 계산은 검수된 규칙이 하고, 저는 쉽게 설명해 드려요." },
+  ]);
+  const [thinking, setThinking] = useState(false);
+  const [input, setInput] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (messages.length > 1) end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, thinking]);
+
+  if (profile === undefined) return null;
+  if (profile === null) return <Shell><NoProfile /></Shell>;
+
+  const ask = (q: string) => {
+    if (!q.trim() || thinking) return;
+    setMessages((m) => [...m, { from: "me", text: q.trim() }]);
+    setInput("");
+    setThinking(true);
+    setTimeout(() => {
+      setMessages((m) => [...m, { from: "boo", ...answer(q, profile) }]);
+      setThinking(false);
+    }, 900);
+  };
+
+  return (
+    <Shell>
+      <div className="flex justify-center">
+        <Boo moment={thinking ? "thinking" : messages.length > 1 ? "explaining" : "greeting"} size={130} />
+      </div>
+
+      <ol className="mt-4 flex flex-col gap-3" aria-live="polite">
+        {messages.map((m, i) => (
+          <motion.li
+            key={i}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`max-w-[88%] rounded-3xl px-4 py-3 leading-relaxed ${m.from === "me" ? "self-end rounded-br-lg bg-primary text-white" : "self-start rounded-bl-lg bg-boo-tint"}`}
+          >
+            <span className="sr-only">{m.from === "me" ? "나: " : "부: "}</span>
+            {m.text}
+            {m.link && (
+              <Link href={m.link.href} className="mt-2 flex min-h-11 items-center font-bold text-primary-dark underline">
+                {m.link.label} ›
+              </Link>
+            )}
+            {m.source && <SourceLine source={m.source} />}
+          </motion.li>
+        ))}
+        {thinking && <li className="self-start rounded-3xl rounded-bl-lg bg-boo-tint px-4 py-3 text-ink-soft">규칙으로 계산하는 중이에요…</li>}
+      </ol>
+
+      <div className="mt-5 flex flex-col gap-2">
+        {SUGGESTIONS.map((s) => (
+          <button key={s} type="button" onClick={() => ask(s)} disabled={thinking} className="min-h-12 rounded-2xl border-2 border-surface px-4 text-left font-semibold text-primary-dark transition active:translate-y-0.5 disabled:opacity-50">
+            {s}
+          </button>
+        ))}
+      </div>
+      <div ref={end} className="h-24" />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(input);
+        }}
+        className="fixed inset-x-0 bottom-16 mx-auto flex w-full max-w-md gap-2 border-t border-surface bg-white p-3"
+      >
+        <label className="flex-1">
+          <span className="sr-only">부에게 질문하기</span>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="부에게 물어보기" className="min-h-12 w-full rounded-2xl bg-surface-soft px-4 focus:outline-2 focus:outline-primary" />
+        </label>
+        <button type="submit" disabled={!input.trim() || thinking} className="min-h-12 rounded-2xl bg-primary px-5 font-bold text-white disabled:opacity-40">
+          보내기
+        </button>
+      </form>
+    </Shell>
+  );
+}

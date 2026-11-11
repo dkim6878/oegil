@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 외길 (Oegil)
 
-## Getting Started
+한국외대 학부생을 위한 학사 결정 시뮬레이터. 학점포기 같은 선택이 졸업요건과 장학금에 어떤 영향을 주는지 신청 전에 보여줍니다.
 
-First, run the development server:
+지금은 **시연 시나리오를 가상 데이터로 눌러 볼 수 있는 시제품**입니다. AI 상담은 미리 정해 둔 답변이고, 서버·DB·공고 수집은 아직 없습니다.
+
+## 내 컴퓨터에서 실행하기
+
+Node.js 20 이상이 필요합니다.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+브라우저에서 http://localhost:3000 을 엽니다. 첫 화면의 **예시 학생으로 둘러보기**를 누르면 시연 시나리오가 바로 채워집니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test        # 규칙 계산이 정답표와 맞는지 확인
+npm run lint    # 코드 검사
+npm run build   # 배포용 빌드
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 폴더 구조
 
-## Learn More
+| 위치 | 내용 |
+|---|---|
+| `src/lib/rules.ts` | 규칙 계산 (졸업요건, 학점포기, 장학 심사). 화면과 AI는 이 결과를 설명만 합니다. |
+| `src/lib/rules.test.ts` | 정답표 테스트. 시연 시나리오의 숫자가 그대로 나오는지 확인합니다. |
+| `src/lib/data.ts` | 교육과정, 출처, 예시 학생. **어떤 값이 실제이고 어떤 값이 가상인지 파일 맨 위에 적혀 있습니다.** |
+| `src/lib/boo.ts` | BooPose 매핑. 상황별 공식 포즈와 움직임을 여기서 바꿉니다. |
+| `src/lib/profile.ts` | 학생 프로필을 브라우저(localStorage)에만 저장합니다. |
+| `src/components/` | Boo, 상태 배지, 카드, 근거 보기 등 공용 화면 조각 |
+| `src/app/` | 화면: `/` 입력, `/results` 졸업요건, `/forfeit` 학점포기 미리 보기, `/chat` AI 상담 |
+| `src/app/globals.css` | 디자인 토큰 (한국외대 공식 색상) |
+| `public/boo/` | 공식 Boo 이미지. 수정하지 않고 그대로 사용합니다. |
 
-To learn more about Next.js, take a look at the following resources:
+## 원칙
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 계산은 규칙이 하고, AI는 설명만 합니다.
+- 확실하지 않으면 "확인 필요"로 보여줍니다. 잘못된 "충족"은 0건이 목표입니다.
+- 결과마다 근거 문장, 원문 링크, 마지막 확인일, 규칙 버전을 보여줍니다.
+- 학생 정보는 브라우저 밖으로 나가지 않습니다.

@@ -48,7 +48,7 @@ export default function Onboarding() {
 
   if (step === 0) {
     return (
-      <main className="flex flex-1 flex-col px-6 pt-14 pb-8 lg:mx-auto lg:grid lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-12 lg:py-10">
+      <main className="flex flex-1 flex-col px-6 pt-14 pb-8 md:mx-auto md:max-w-xl md:py-16 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-12 lg:py-10">
         <div className="lg:col-start-1 lg:row-start-1">
         <p className="text-lg font-extrabold tracking-tight text-primary lg:text-2xl">외길</p>
         <h1 className="mt-3 text-[34px] leading-[1.2] font-extrabold tracking-tight lg:mt-6 lg:text-6xl lg:leading-[1.15]">
@@ -84,7 +84,7 @@ export default function Onboarding() {
 
   if (step > STEPS) {
     return (
-      <main className="relative flex flex-1 flex-col items-center justify-center gap-8 px-6 py-10 text-center lg:mx-auto lg:max-w-xl">
+      <main className="relative flex flex-1 flex-col items-center justify-center gap-8 px-6 py-10 text-center md:mx-auto md:max-w-xl">
         <Confetti />
         <Boo moment="good" size={220} />
         <div>
@@ -109,7 +109,7 @@ export default function Onboarding() {
   const q = questions[step - 1];
 
   return (
-    <main className="flex flex-1 flex-col px-6 pt-5 pb-8 lg:mx-auto lg:my-10 lg:min-h-[40rem] lg:w-full lg:max-w-xl lg:flex-none lg:self-center lg:rounded-3xl lg:border lg:border-surface lg:p-10">
+    <main className="flex flex-1 flex-col px-6 pt-5 pb-8 md:mx-auto md:my-10 md:min-h-[40rem] md:w-full md:max-w-xl md:flex-none md:self-center md:rounded-3xl md:border md:border-surface md:p-10">
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => setStep(step - 1)} aria-label="이전으로" className="-ml-3 flex h-11 w-11 items-center justify-center rounded-full text-2xl">
           ‹

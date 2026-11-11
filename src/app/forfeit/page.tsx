@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { useState, type ReactNode } from "react";
 import { Boo } from "@/components/Boo";
-import { AnimatedNumber, Card, NoProfile, Shell, SourceLine, StatusBadge, Term } from "@/components/ui";
+import { AnimatedNumber, Card, Icon, NoProfile, Shell, SourceLine, StatusBadge, Term } from "@/components/ui";
 import { courseType, CURRICULUM } from "@/lib/data";
 import { useProfile } from "@/lib/profile";
 import { FORFEIT_CAP, forfeitPreview, lastSemester, NATIONAL_MIN_CREDITS, type CatalogCourse, type TakenCourse } from "@/lib/rules";
@@ -15,7 +15,7 @@ function BeforeAfter({ before, after }: { before: ReactNode; after: ReactNode })
         <p className="text-sm font-bold text-ink-soft">지금</p>
         <p className="text-3xl font-extrabold text-ink-soft tabular-nums">{before}</p>
       </div>
-      <span aria-hidden className="pb-1 text-2xl text-ink-soft">→</span>
+      <Icon name="arrowRight" className="mb-2 h-5 w-5 text-ink-soft" />
       <div>
         <p className="text-sm font-bold text-primary-dark">포기하면</p>
         <p className="text-3xl font-extrabold tabular-nums">{after}</p>
@@ -73,7 +73,7 @@ export default function Forfeit() {
 
   return (
     <Shell>
-      <div className="lg:grid lg:grid-cols-[22rem_1fr] lg:items-start lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-10">
       <div className="lg:sticky lg:top-10 lg:-m-1 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:p-1">
       <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">
         어떤 과목을
@@ -134,7 +134,7 @@ export default function Forfeit() {
                 <p className="font-bold">{before.label}</p>
                 <BeforeAfter
                   before={<>{before.done}<span className="text-lg"> / {before.need}{before.unit}</span></>}
-                  after={<><AnimatedNumber from={before.done} to={after.done} /><span className="text-lg text-ink-soft"> / {after.need}{after.unit}</span></>}
+                  after={<><AnimatedNumber to={after.done} /><span className="text-lg text-ink-soft"> / {after.need}{after.unit}</span></>}
                 />
               </div>
             ))}
@@ -147,7 +147,7 @@ export default function Forfeit() {
               <h3 className="font-bold text-ink-soft">{p.inLastSemester ? "직전 학기" : `${p.course.semester}학기`} 성적표 평점</h3>
               <StatusBadge status="info" />
             </div>
-            <BeforeAfter before={p.gpa.before.toFixed(2)} after={<AnimatedNumber from={p.gpa.before} to={p.gpa.after} decimals={2} />} />
+            <BeforeAfter before={p.gpa.before.toFixed(2)} after={<AnimatedNumber to={p.gpa.after} decimals={2} />} />
             <p className="mt-3 leading-relaxed">성적표 평점은 달라지지만, 장학금 심사에는 아래 기준이 따로 적용돼요.</p>
           </Card>
 
@@ -164,7 +164,7 @@ export default function Forfeit() {
             <p className="mt-3 font-bold">직전 학기 이수학점</p>
             <BeforeAfter
               before={<>{p.national.creditsBefore}<span className="text-lg">학점</span></>}
-              after={<><AnimatedNumber from={p.national.creditsBefore} to={p.national.creditsAfter} /><span className="text-lg text-ink-soft">학점</span></>}
+              after={<><AnimatedNumber to={p.national.creditsAfter} /><span className="text-lg text-ink-soft">학점</span></>}
             />
             <p className="mt-3 leading-relaxed">
               {!p.inLastSemester

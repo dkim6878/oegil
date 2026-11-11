@@ -4,6 +4,7 @@ import { motion, useAnimationControls, type TargetAndTransition } from "framer-m
 import Image from "next/image";
 import { useState } from "react";
 import { BOO_POSES, BOO_TIPS, type BooMoment, type BooMotion } from "@/lib/boo";
+import { spring, springBouncy } from "@/lib/motion";
 
 const loop = (duration: number) => ({ duration, repeat: Infinity, ease: "easeInOut" as const });
 
@@ -33,7 +34,7 @@ type Props = {
   moment: BooMoment;
   size?: number; // 250px 이하로 써야 선명해요
   bubble?: string;
-  bubbleSide?: "right" | "bottom";
+  bubbleSide?: "right" | "bottom" | "float"; // float: 부 아래에 떠서 주변 배치를 밀지 않아요
 };
 
 export function Boo({ moment, size = 160, bubble, bubbleSide = "bottom" }: Props) {
@@ -44,27 +45,27 @@ export function Boo({ moment, size = 160, bubble, bubbleSide = "bottom" }: Props
 
   const onTap = () => {
     setTip((t) => ((t ?? -1) + 1) % BOO_TIPS.length);
-    bounce.start({ y: [0, -18, 0, -6, 0], transition: { duration: 0.55 } });
+    bounce.start({ y: [0, -14, 0], transition: { duration: 0.4, ease: "easeOut" } });
   };
 
   return (
-    <div className={`flex items-center gap-3 ${bubbleSide === "bottom" ? "flex-col" : ""}`}>
+    <div className={`relative flex items-center gap-3 ${bubbleSide === "bottom" ? "flex-col" : ""}`}>
       <motion.button
         type="button"
         onClick={onTap}
         animate={bounce}
         whileTap={{ scale: 0.94 }}
         aria-label={`${pose.alt}. 누르면 팁을 알려줘요`}
-        className="shrink-0 cursor-pointer rounded-full"
+        className="shrink-0 cursor-pointer rounded-full [touch-action:manipulation]"
         style={{ width: size, height: size }}
       >
         <motion.div
           key={moment}
           initial={ENTER[pose.motion]}
           animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-          transition={pose.motion === "pop" ? { type: "spring", stiffness: 380, damping: 14 } : { duration: 0.45 }}
+          transition={pose.motion === "pop" ? springBouncy : spring}
         >
-          <motion.div animate={IDLE[pose.motion]}>
+          <motion.div animate={size >= 120 ? IDLE[pose.motion] : undefined}>
             <Image src={pose.src} alt="" width={500} height={500} priority draggable={false} className="h-auto w-full select-none" />
           </motion.div>
         </motion.div>
@@ -73,9 +74,12 @@ export function Boo({ moment, size = 160, bubble, bubbleSide = "bottom" }: Props
         <motion.p
           key={text}
           role="status"
-          initial={{ opacity: 0, scale: 0.9 }}
+          initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="rounded-2xl bg-boo-tint px-4 py-3 text-[15px] leading-snug font-medium text-ink"
+          transition={spring}
+          className={`rounded-2xl bg-boo-tint px-4 py-3 text-[15px] leading-snug font-medium text-ink ${
+            bubbleSide === "float" ? "absolute top-full right-0 z-10 mt-2 w-60 origin-top-right shadow-lg shadow-ink/10" : ""
+          }`}
         >
           {text}
         </motion.p>

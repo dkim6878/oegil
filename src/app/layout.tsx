@@ -14,7 +14,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full">
-        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-white shadow-sm lg:max-w-none lg:flex-row lg:shadow-none">
+        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-white shadow-sm md:max-w-none md:flex-row md:shadow-none">
           <Motion>{children}</Motion>
         </div>
       </body>

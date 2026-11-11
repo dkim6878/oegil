@@ -29,10 +29,37 @@
 }
 
 body {
+  -webkit-tap-highlight-color: transparent;
   background: var(--color-surface-soft);
   color: var(--color-ink);
   font-family: var(--font-sans);
   word-break: keep-all; /* 한국어 단어 중간에서 줄바꿈하지 않기 */
+}
+
+/* 제목: 클수록 자간을 좁히고, 줄이 고르게 나뉘도록 */
+h1,
+h2 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* 반투명 막대 (탭 바·메뉴): 내용이 아래로 비쳐 지나가요 */
+.glass {
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: white;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .glass {
+    background: white;
+    backdrop-filter: none;
+    border-color: var(--color-ink);
+  }
 }
 
 :focus-visible {

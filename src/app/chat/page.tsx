@@ -83,7 +83,7 @@ export default function Chat() {
 
   return (
     <Shell>
-      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col lg:mx-auto lg:min-h-[calc(100dvh-5rem)] lg:max-w-2xl">
+      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col md:mx-auto md:min-h-[calc(100dvh-5rem)] md:max-w-2xl">
       <div className="flex justify-center">
         <Boo moment={thinking ? "thinking" : messages.length > 1 ? "explaining" : "greeting"} size={130} />
       </div>
@@ -123,7 +123,7 @@ export default function Chat() {
           e.preventDefault();
           ask(input);
         }}
-        className="sticky bottom-16 -mx-5 mt-auto -mb-8 flex gap-2 border-t border-surface bg-white p-3 lg:bottom-4 lg:mx-0 lg:mb-0 lg:rounded-2xl lg:border"
+        className="sticky bottom-16 -mx-5 mt-auto -mb-8 flex gap-2 border-t border-surface bg-white p-3 md:bottom-4 md:mx-0 md:mb-0 md:rounded-2xl md:border"
       >
         <label className="flex-1">
           <span className="sr-only">부에게 질문하기</span>

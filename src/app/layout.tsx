@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="sr-only rounded-xl bg-ink px-4 py-3 font-bold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50">
           본문으로 건너뛰기
         </a>
-        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-white shadow-sm md:max-w-none md:flex-row md:shadow-none">
+        <div className="flex min-h-dvh w-full flex-col md:flex-row">
           <Motion>{children}</Motion>
         </div>
       </body>

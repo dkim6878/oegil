@@ -3,8 +3,8 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Boo } from "@/components/Boo";
-import { BooCredit, Compare, Icon, NoProfile, Shell, SourceLine } from "@/components/ui";
+import { BooFace } from "@/components/Boo";
+import { BooCredit, Compare, Icon, NoProfile, Ring, Shell, SourceLine } from "@/components/ui";
 import { CURRICULUM } from "@/lib/data";
 import { spring } from "@/lib/motion";
 import { useProfile } from "@/lib/profile";
@@ -94,66 +94,85 @@ export default function Chat() {
 
   return (
     <Shell credit={false}>
-      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col md:mx-auto md:min-h-[calc(100dvh-5rem)] md:max-w-2xl">
-      <div className="flex justify-center">
-        <Boo moment={thinking ? "thinking" : messages.length > 1 ? "explaining" : "greeting"} size={130} />
-      </div>
-      <BooCredit className="mt-1" />
+      {/* 대화방처럼: 위에 상대 정보, 가운데 말풍선, 아래에 떠 있는 입력창 */}
+      <div className="flex min-h-[calc(100dvh-12rem)] flex-col md:min-h-[calc(100dvh-5rem)]">
+        <header className="flex items-center gap-3">
+          <Ring value={1} size={56}>
+            <BooFace moment={thinking ? "thinking" : "greeting"} />
+          </Ring>
+          <div className="min-w-0">
+            <h1 className="text-lg leading-tight font-extrabold">부</h1>
+            <p className="text-sm text-ink-soft">{thinking ? "규칙으로 계산하는 중이에요…" : "계산은 검수된 규칙이, 설명은 부가 해요"}</p>
+          </div>
+        </header>
 
-      <ol className="mt-4 flex flex-col gap-3" aria-live="polite">
-        {messages.map((m, i) => (
-          <motion.li
-            key={i}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={spring}
-            className={`max-w-[88%] rounded-3xl px-4 py-3 leading-relaxed ${m.from === "me" ? "self-end rounded-br-lg bg-primary text-white" : "self-start rounded-bl-lg bg-boo-tint"}`}
+        <ol className="mt-5 flex flex-col gap-2.5" aria-live="polite">
+          {messages.map((m, i) => (
+            <motion.li
+              key={i}
+              initial={{ opacity: 0.5, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={spring}
+              className={`max-w-[86%] rounded-[1.4rem] px-4 py-3 leading-relaxed ${
+                m.from === "me"
+                  ? "self-end rounded-br-md bg-[linear-gradient(135deg,#1b8794,#0f5560)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
+                  : "self-start rounded-bl-md bg-white shadow-[0_1px_2px_rgb(0_45_86/0.06),0_6px_18px_rgb(0_45_86/0.06)]"
+              }`}
+            >
+              <span className="sr-only">{m.from === "me" ? "나: " : "부: "}</span>
+              {m.text}
+              {m.rows && (
+                <div className="mt-3 divide-y divide-surface/70 rounded-2xl bg-surface-soft px-4 py-1">
+                  {m.rows.map((r) => (
+                    <Compare key={r.label} {...r} />
+                  ))}
+                </div>
+              )}
+              {m.link && (
+                <Link href={m.link.href} className="mt-2 flex min-h-11 w-fit items-center gap-1 font-bold text-primary-dark underline underline-offset-4">
+                  {m.link.label}
+                  <Icon name="chevronRight" className="h-4 w-4" />
+                </Link>
+              )}
+              {m.source && <SourceLine source={m.source} />}
+            </motion.li>
+          ))}
+          {thinking && <li className="self-start rounded-[1.4rem] rounded-bl-md bg-white px-4 py-3 text-ink-soft">규칙으로 계산하는 중이에요…</li>}
+        </ol>
+        <div ref={end} className="h-4" />
+        <BooCredit className="mt-2" />
+
+        <div className="sticky bottom-24 z-10 mt-auto pt-4 md:bottom-4">
+          <ul aria-label="예시 질문" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+            {SUGGESTIONS.map((s) => (
+              <li key={s} className="shrink-0">
+                <button type="button" onClick={() => ask(s)} disabled={thinking} className="glass min-h-11 cursor-pointer rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-transform duration-100 active:scale-95 disabled:opacity-50">
+                  {s}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(input);
+            }}
+            className="glass flex items-center gap-2 rounded-full p-1.5 pl-5"
           >
-            <span className="sr-only">{m.from === "me" ? "나: " : "부: "}</span>
-            {m.text}
-            {m.rows && (
-              <div className="mt-3 divide-y divide-surface/70 rounded-2xl bg-white px-4 py-1">
-                {m.rows.map((r) => (
-                  <Compare key={r.label} {...r} />
-                ))}
-              </div>
-            )}
-            {m.link && (
-              <Link href={m.link.href} className="mt-2 flex min-h-11 w-fit items-center gap-1 font-bold text-primary-dark underline underline-offset-4">
-                {m.link.label}
-                <Icon name="chevronRight" className="h-4 w-4" />
-              </Link>
-            )}
-            {m.source && <SourceLine source={m.source} />}
-          </motion.li>
-        ))}
-        {thinking && <li className="self-start rounded-3xl rounded-bl-lg bg-boo-tint px-4 py-3 text-ink-soft">규칙으로 계산하는 중이에요…</li>}
-      </ol>
-
-      <div className="mt-5 flex flex-col gap-2">
-        {SUGGESTIONS.map((s) => (
-          <button key={s} type="button" onClick={() => ask(s)} disabled={thinking} className="min-h-12 cursor-pointer rounded-2xl bg-white px-4 py-2 text-left font-semibold text-primary-dark transition-transform duration-100 active:scale-[0.98] disabled:opacity-50">
-            {s}
-          </button>
-        ))}
-      </div>
-      <div ref={end} className="h-4" />
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          ask(input);
-        }}
-        className="sticky bottom-16 -mx-5 mt-auto -mb-8 flex gap-2 border-t border-surface bg-white p-3 md:bottom-4 md:mx-0 md:mb-0 md:rounded-2xl md:border"
-      >
-        <label className="flex-1">
-          <span className="sr-only">부에게 질문하기</span>
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="부에게 물어보기" className="min-h-12 w-full rounded-2xl bg-surface-soft px-4 focus:outline-2 focus:outline-primary" />
-        </label>
-        <button type="submit" disabled={!input.trim() || thinking} className="min-h-12 cursor-pointer rounded-2xl bg-primary px-5 font-bold text-white transition-transform duration-100 active:scale-[0.96] disabled:opacity-40">
-          보내기
-        </button>
-      </form>
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">부에게 질문하기</span>
+              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="부에게 물어보기" className="min-h-11 w-full bg-transparent placeholder:text-ink-soft focus:outline-none" />
+            </label>
+            <button
+              type="submit"
+              disabled={!input.trim() || thinking}
+              aria-label="보내기"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-transform duration-100 active:scale-90 disabled:opacity-40"
+            >
+              <Icon name="arrowUp" className="h-5 w-5" />
+            </button>
+          </form>
+        </div>
       </div>
     </Shell>
   );

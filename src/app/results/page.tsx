@@ -1,31 +1,41 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react";
-import { Boo } from "@/components/Boo";
-import { btn, Card, Icon, NoProfile, Shell, SourceLine, StatusBadge, Term } from "@/components/ui";
+import { BooFace } from "@/components/Boo";
+import { btnGhost, btnPrimary, Card, Icon, NoProfile, Ring, Sheet, Shell, SourceLine, StatusBadge } from "@/components/ui";
 import { CURRICULUM } from "@/lib/data";
-import { spring } from "@/lib/motion";
+import { STATUS_LABEL } from "@/lib/explain";
 import { saveProfile, useProfile } from "@/lib/profile";
 import { extraRequirements, graduationCheck, isRequired, lastSemester, type GradItem, type Profile } from "@/lib/rules";
 
-// 막대 한 줄로 134학점이 어떻게 채워졌는지 보여줍니다. 영역 이름과 숫자는 글자로도 함께 적어요.
-const AREAS: { key: GradItem["key"]; label: string; bar: string }[] = [
-  { key: "major", label: "1전공", bar: "bg-primary" },
-  { key: "double", label: "이중전공", bar: "bg-ink" },
-  { key: "liberal", label: "교양", bar: "bg-accent" },
-];
+// 프로필 화면처럼: 위에 한눈에 보는 숫자, 그 아래 동그란 고리(요건별 진행), 그 아래 할 일
+
+const SHORT: Record<GradItem["key"], string> = {
+  total: "전체",
+  major: "1전공",
+  majorRequired: "전공필수",
+  majorTheory: "이론",
+  majorPractical: "실용",
+  double: "이중전공",
+  doubleRequired: "이중필수",
+  liberal: "교양",
+  liberalRequired: "교양필수",
+};
 
 const TERMS: Partial<Record<GradItem["key"], string>> = {
   majorRequired: "졸업하려면 반드시 들어야 하는 주전공 과목이에요.",
   doubleRequired: "이중전공에서 반드시 들어야 하는 과목이에요.",
   liberalRequired: "모든 학생이 반드시 채워야 하는 교양이에요. 정해진 과목과 영역별 최소 학점이 있어요.",
-};
-
-const TRACK_TERMS: Partial<Record<GradItem["key"], string>> = {
   majorTheory: "언어학이론·언어공학 과목(3학점짜리)이에요. 전공 학점 중 34학점 이상이 이론 과목이어야 해요.",
   majorPractical: "실용영어 과목(2학점짜리)이에요. 전공 학점 중 12학점 이상이 실용 과목이어야 해요.",
+};
+
+// 필수 과목 타일 색 (흰 글씨가 또렷하게 보이는 진한 색만)
+const TILE: Partial<Record<GradItem["key"], string>> = {
+  majorRequired: "bg-[linear-gradient(150deg,#1b8794,#0f5560)]",
+  doubleRequired: "bg-[linear-gradient(150deg,#1d4f80,#002d56)]",
+  liberalRequired: "bg-[linear-gradient(150deg,#86694a,#5f4a33)]",
 };
 
 /** 공인 영어 성적 입력. 이 기기에만 저장돼요. */
@@ -38,7 +48,7 @@ function EnglishForm({ profile }: { profile: Profile }) {
     const n = Number(nextScore);
     saveProfile({ ...profile, english: nextScore.trim() !== "" && Number.isFinite(n) && n >= 0 ? { test: nextTest, score: n } : undefined });
   };
-  const field = "min-h-12 w-full rounded-xl bg-surface-soft px-3";
+  const field = "min-h-12 w-full rounded-2xl bg-surface-soft px-3";
   return (
     <div className="mt-3 grid grid-cols-2 gap-3">
       <label className="block">
@@ -57,195 +67,166 @@ function EnglishForm({ profile }: { profile: Profile }) {
 
 export default function Results() {
   const profile = useProfile();
+  const [openKey, setOpenKey] = useState<GradItem["key"] | null>(null);
   if (profile === undefined) return null;
   if (profile === null) return <Shell><NoProfile /></Shell>;
 
   const items = graduationCheck(profile, CURRICULUM);
-  const by = (key: GradItem["key"]) => items.find((i) => i.key === key);
   const total = items[0];
   const left = Math.max(0, total.need - total.done);
   const semLeft = Math.max(1, 8 - lastSemester(profile));
-  const areas = AREAS.flatMap((a) => {
-    const item = by(a.key);
-    return item ? [{ ...a, item }] : [];
-  });
   const required = items.filter((i) => isRequired(i.key));
-  const track = items.filter((i) => i.key === "majorTheory" || i.key === "majorPractical");
   const extras = extraRequirements(profile, CURRICULUM);
-  const missingCount = required.reduce((n, i) => n + i.missing.length, 0);
+  const missing = required.flatMap((i) => i.missing.map((name) => ({ name, item: i })));
   const credits = (name: string) => CURRICULUM.catalog.find((c) => c.name === name)?.credits;
+  const open = items.find((i) => i.key === openKey);
+  const small = "!min-h-12 !px-3 !text-[15px] whitespace-nowrap";
 
   return (
     <Shell>
-      <div className="md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-10 lg:gap-14">
-        {/* 한눈에: 얼마나 남았나 */}
-        <div className="md:sticky md:top-10">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-ink-soft">
-              {profile.entryYear % 100}학번 · {profile.major}
-              {profile.doubleMajor && ` · 이중전공 ${profile.doubleMajor}`}
-            </p>
-            <Link href="/" className="-my-2 -mr-2 flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-primary-dark">
-              수정
-            </Link>
-          </div>
-
-          <div className="mt-5 flex items-end justify-between gap-2">
-            <h1 className="font-bold">
-              <span className="block text-xl text-ink-soft">졸업까지</span>
-              <span className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-[5.5rem] leading-[0.95] font-extrabold tracking-[-0.045em] tabular-nums">{left}</span>
-                <span className="text-2xl">학점</span>
-              </span>
-            </h1>
-            <Boo moment={missingCount ? "explaining" : "good"} size={84} bubbleSide="float" />
-          </div>
-          <p className="mt-3 text-ink-soft">
-            {total.need}학점 중 {total.done}학점을 채웠어요.
-          </p>
-
-          <div
-            className="mt-6 flex h-4 gap-0.5 overflow-hidden rounded-full bg-surface"
-            role="img"
-            aria-label={`총 ${total.need}학점 중 ${total.done}학점 이수. ${areas.map((a) => `${a.label} ${a.item.done}학점`).join(", ")}`}
-          >
-            {areas.map((a, i) => (
-              <motion.div
-                key={a.key}
-                className={`h-full origin-left ${a.bar}`}
-                style={{ width: `${(a.item.done / total.need) * 100}%` }}
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ ...spring, duration: 0.7, delay: 0.1 + i * 0.05 }}
-              />
-            ))}
-          </div>
-
-          <dl className="mt-4 grid grid-cols-3 gap-3">
-            {areas.map((a) => (
-              <div key={a.key}>
-                <dt className="flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
-                  <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${a.bar}`} />
-                  {a.label}
-                </dt>
-                <dd className="mt-1">
-                  <span className="text-lg font-bold tabular-nums">
-                    {a.item.done}
-                    <span className="font-semibold text-ink-soft"> / {a.item.need}</span>
-                  </span>
-                  <span className="mt-0.5 block text-sm">
-                    {a.item.done >= a.item.need ? <StatusBadge status="ok" label="완료" /> : <span className="text-ink-soft">{a.item.need - a.item.done}학점 남음</span>}
-                  </span>
-                </dd>
+      {/* 한눈에: 프로필 머리 */}
+      <header>
+        <div className="flex items-center gap-5">
+          <Ring value={total.done / total.need} size={96}>
+            <BooFace moment={missing.length ? "explaining" : "good"} />
+          </Ring>
+          <dl className="grid min-w-0 flex-1 grid-cols-3 text-center">
+            {(
+              [[total.done, "이수 학점"], [left, "남은 학점"], [missing.length, "남은 필수"]] as const
+            ).map(([n, label]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="text-sm text-ink-soft">{label}</dt>
+                <dd className="text-[1.75rem] leading-tight font-extrabold tracking-tight tabular-nums">{n}</dd>
               </div>
             ))}
           </dl>
-
-          {left > 0 && (
-            <p className="mt-5 leading-relaxed">
-              남은 {semLeft}개 학기에 학기당 평균 <strong className="tabular-nums">{Math.ceil(left / semLeft)}학점</strong>이 필요해요. 계절학기로 나눠 들을 수도 있어요.
-            </p>
-          )}
-          <SourceLine source={total.source} />
         </div>
 
-        {/* 할 일: 아직 안 들은 필수 과목 */}
-        <div className="mt-10 flex flex-col gap-10 md:mt-0">
-          <section aria-labelledby="required-heading">
-            <h2 id="required-heading" className="text-xl font-bold">
-              {missingCount ? (
-                <>
-                  아직 안 들은 필수 과목 <span className="text-fail tabular-nums">{missingCount}</span>개
-                </>
-              ) : (
-                "필수 과목은 다 들었어요"
-              )}
-            </h2>
-            <Card className="mt-3 divide-y divide-surface/70 !p-0">
-              {required.map((item) => (
-                <div key={item.key} className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-semibold text-ink-soft">
-                      <Term word={item.label}>{TERMS[item.key]}</Term>
-                    </h3>
-                    <StatusBadge status={item.status} label={item.missing.length ? `${item.missing.length}개 남음` : "다 채웠어요"} />
-                  </div>
-                  {item.missing.length > 0 && (
-                    <ul className="mt-3 flex flex-col gap-2">
-                      {item.missing.map((name) => (
-                        <li key={name} className="flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface-soft px-4 py-2">
-                          <span className="font-semibold">{name}</span>
-                          {credits(name) !== undefined && <span className="shrink-0 text-sm text-ink-soft tabular-nums">{credits(name)}학점</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="mt-3 text-sm text-ink-soft tabular-nums">
-                    {item.need}{item.unit} 중 {item.done}{item.unit}을 채웠어요.
-                  </p>
-                  <SourceLine source={item.source} />
-                </div>
-              ))}
-            </Card>
-          </section>
-
-          <section aria-labelledby="extra-heading">
-            <h2 id="extra-heading" className="text-xl font-bold">그 밖의 졸업요건</h2>
-            <Card className="mt-3 divide-y divide-surface/70 !p-0">
-              {track.map((item, i) => (
-                <div key={item.key} className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-semibold text-ink-soft">
-                      <Term word={item.label}>{TRACK_TERMS[item.key]}</Term>
-                    </h3>
-                    <StatusBadge status={item.status} label={item.done >= item.need ? "충족" : `${item.need - item.done}학점 남음`} />
-                  </div>
-                  <p className="mt-1 text-lg font-bold tabular-nums">
-                    {item.done}
-                    <span className="font-semibold text-ink-soft"> / {item.need}학점</span>
-                  </p>
-                  {i === track.length - 1 && <SourceLine source={item.source} />}
-                </div>
-              ))}
-              {extras.map((x) => (
-                <div key={x.key} className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-semibold text-ink-soft">{x.label}</h3>
-                    <StatusBadge status={x.status} />
-                  </div>
-                  <p className="mt-2 leading-relaxed">{x.text}</p>
-                  {x.key === "english" && <EnglishForm profile={profile} />}
-                  <SourceLine source={x.source} />
-                </div>
-              ))}
-            </Card>
-          </section>
-
-          <section aria-labelledby="forfeit-heading" className="rounded-3xl bg-ink p-6 text-white">
-            <h2 id="forfeit-heading" className="text-xl font-bold">학점포기, 신청 전에 미리 보기</h2>
-            <p className="mt-2 leading-relaxed text-white/80">과목을 포기하면 졸업요건과 장학금이 어떻게 달라지는지 나란히 보여 드려요.</p>
-            <Link href="/forfeit" className={`${btn} mt-5 bg-white text-ink`}>
-              포기할 과목 골라 보기
-              <Icon name="arrowRight" />
-            </Link>
-          </section>
-
-          <section aria-labelledby="scholarship-heading">
-            <h2 id="scholarship-heading" className="text-xl font-bold">맞춤 장학금</h2>
-            <Card className="mt-3">
-              <p className="leading-relaxed">팀이 확인한 장학 공고를 내 조건과 비교해서, 맞는 조건과 부족한 조건을 알려 드려요.</p>
-              <Link href="/scholarships" className="mt-3 flex min-h-11 w-fit items-center gap-1 font-bold text-primary-dark underline underline-offset-4">
-                장학금 보러 가기
-                <Icon name="chevronRight" className="h-4 w-4" />
-              </Link>
-            </Card>
-          </section>
-
-          <p className="text-sm leading-relaxed text-ink-soft">
-            시제품이라 교양 과목과 예시 학생의 수강 내역은 가상이에요. 팀이 확인하지 않은 규정은 판정하지 않고 &lsquo;확인 필요&rsquo;로 보여 드려요.
+        <h1 className="mt-5 text-2xl leading-snug font-extrabold">
+          졸업까지 <span className="tabular-nums">{left}</span>학점 남았어요
+        </h1>
+        <p className="mt-1 font-semibold text-ink-soft">
+          {profile.entryYear % 100}학번 · {profile.major}
+          {profile.doubleMajor && ` · 이중전공 ${profile.doubleMajor}`}
+        </p>
+        {left > 0 && (
+          <p className="mt-2 leading-relaxed">
+            {total.need}학점 중 {total.done}학점을 채웠어요. 남은 {semLeft}개 학기에 학기당 평균 <strong className="tabular-nums">{Math.ceil(left / semLeft)}학점</strong>이 필요해요.
           </p>
+        )}
+        <SourceLine source={total.source} />
+
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <Link href="/" className={`${btnGhost} ${small}`}>정보 수정</Link>
+          <Link href="/forfeit" className={`${btnPrimary} ${small}`}>학점포기 미리 보기</Link>
         </div>
-      </div>
+      </header>
+
+      {/* 요건별 진행: 누르면 자세히 */}
+      <section aria-labelledby="areas-heading" className="mt-7">
+        <h2 id="areas-heading" className="sr-only">요건별 진행</h2>
+        <ul className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:justify-between md:gap-0 md:px-0">
+          {items.slice(1).map((item) => (
+            <li key={item.key} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setOpenKey(item.key)}
+                aria-label={`${item.label}: ${item.need}${item.unit} 중 ${item.done}${item.unit}, ${STATUS_LABEL[item.status]}. 자세히 보기`}
+                className="flex w-[4.75rem] cursor-pointer flex-col items-center gap-1.5 transition-transform duration-100 active:scale-95"
+              >
+                <Ring value={item.done / item.need} tone={item.status === "ok" ? "ok" : item.status === "fail" ? "fail" : undefined}>
+                  <span className="text-center leading-none">
+                    <span className="block text-lg font-extrabold tabular-nums">{item.done}</span>
+                    <span className="text-[11px] font-semibold text-ink-soft tabular-nums">/ {item.need}</span>
+                  </span>
+                </Ring>
+                <span className="text-[13px] font-semibold">{SHORT[item.key]}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 할 일: 아직 안 들은 필수 과목 */}
+      <section aria-labelledby="required-heading" className="mt-8">
+        <h2 id="required-heading" className="text-xl font-bold">
+          {missing.length ? (
+            <>
+              아직 안 들은 필수 과목 <span className="text-fail tabular-nums">{missing.length}</span>개
+            </>
+          ) : (
+            "필수 과목은 다 들었어요"
+          )}
+        </h2>
+        <ul className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+          {missing.map(({ name, item }) => (
+            <li key={`${item.key}-${name}`}>
+              <button
+                type="button"
+                onClick={() => setOpenKey(item.key)}
+                className={`flex aspect-[4/5] w-full cursor-pointer flex-col justify-between rounded-3xl p-3 text-left text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_8px_20px_rgb(0_45_86/0.15)] transition-transform duration-100 active:scale-[0.97] sm:aspect-square sm:p-4 ${TILE[item.key]}`}
+              >
+                <span className="text-xs font-semibold text-white/85">{SHORT[item.key]}</span>
+                <span>
+                  <span className="block text-[15px] leading-tight font-bold sm:text-lg">{name}</span>
+                  {credits(name) !== undefined && <span className="mt-1 block text-xs text-white/85 tabular-nums">{credits(name)}학점</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="extra-heading" className="mt-8">
+        <h2 id="extra-heading" className="text-xl font-bold">그 밖의 졸업요건</h2>
+        <div className="mt-3 flex flex-col gap-3">
+          {extras.map((x) => (
+            <Card key={x.key}>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-bold">{x.label}</h3>
+                <StatusBadge status={x.status} />
+              </div>
+              <p className="mt-2 leading-relaxed">{x.text}</p>
+              {x.key === "english" && <EnglishForm profile={profile} />}
+              <SourceLine source={x.source} />
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <p className="mt-8 text-sm leading-relaxed text-ink-soft">
+        시제품이라 교양 과목과 예시 학생의 수강 내역은 가상이에요. 팀이 확인하지 않은 규정은 판정하지 않고 &lsquo;확인 필요&rsquo;로 보여 드려요.
+      </p>
+
+      <Sheet open={!!open} onClose={() => setOpenKey(null)} title={open?.label ?? ""}>
+        {open && (
+          <>
+            <div className="flex items-end justify-between gap-3">
+              <p className="text-4xl font-extrabold tracking-tight tabular-nums">
+                {open.done}
+                <span className="text-xl font-semibold text-ink-soft"> / {open.need}{open.unit}</span>
+              </p>
+              <StatusBadge status={open.status} label={open.done >= open.need && !open.missing.length ? "다 채웠어요" : open.missing.length ? `${open.missing.length}개 남음` : `${open.need - open.done}${open.unit} 남음`} />
+            </div>
+            {TERMS[open.key] && <p className="mt-3 leading-relaxed text-ink-soft">{TERMS[open.key]}</p>}
+            {open.missing.length > 0 && (
+              <ul className="mt-4 flex flex-col gap-2">
+                {open.missing.map((name) => (
+                  <li key={name} className="flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-white px-4 py-2">
+                    <span className="font-semibold">{name}</span>
+                    {credits(name) !== undefined && <span className="shrink-0 text-sm text-ink-soft tabular-nums">{credits(name)}학점</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <SourceLine source={open.source} />
+            <button type="button" onClick={() => setOpenKey(null)} className={`${btnPrimary} mt-4`}>
+              <Icon name="check" />
+              확인했어요
+            </button>
+          </>
+        )}
+      </Sheet>
     </Shell>
   );
 }

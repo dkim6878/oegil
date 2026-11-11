@@ -88,6 +88,11 @@ export function Boo({ moment, size = 160, bubble, bubbleSide = "bottom" }: Props
   );
 }
 
+/** 동그란 프로필 사진 자리에 넣는 부. 그림을 자르지 않고 전체가 보이게 넣어요. */
+export function BooFace({ moment = "greeting" }: { moment?: BooMoment }) {
+  return <Image src={BOO_POSES[moment].src} alt="" width={200} height={200} draggable={false} className="h-full w-full object-contain p-1 select-none" />;
+}
+
 const CONFETTI = ["#146E7A", "#8D7150", "#8FD3F4", "#002D56", "#146E7A", "#8FD3F4", "#8D7150", "#8FD3F4", "#146E7A", "#8D7150"];
 
 export function Confetti() {

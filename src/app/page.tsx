@@ -15,7 +15,7 @@ const GRADES = Object.keys(GRADE_POINTS) as Grade[];
 const STEPS = 4; // 주전공 → 이중전공 → 입학년도 → 이수 과목
 
 const option =
-  "flex min-h-16 w-full cursor-pointer items-center justify-between rounded-2xl bg-surface-soft px-5 text-left text-lg font-bold transition-transform duration-100 enabled:active:scale-[0.98] disabled:cursor-default disabled:opacity-50";
+  "flex min-h-16 w-full cursor-pointer items-center justify-between rounded-3xl bg-white shadow-[0_1px_2px_rgb(0_45_86/0.05),0_6px_18px_rgb(0_45_86/0.06)] px-5 text-left text-lg font-bold transition-transform duration-100 enabled:active:scale-[0.98] disabled:cursor-default disabled:opacity-50";
 
 // 첫 화면은 처음 한 번만, 위에서부터 차례로 나타나요 (globals.css의 .rise)
 const delay = (i: number) => ({ animationDelay: `${i * 70}ms` });
@@ -91,16 +91,16 @@ export default function Onboarding() {
             <Boo moment="greeting" size={150} bubbleSide="float" />
           </div>
           {demo && (
-            <section aria-label="예시 미리 보기" className="rounded-3xl bg-surface-soft p-5 lg:p-7">
+            <section aria-label="예시 미리 보기" className="glass rounded-[2rem] p-5 lg:p-7">
               <p className="pr-28 text-sm font-semibold text-ink-soft lg:pr-36">
                 예시 · {demo.course.name} ({demo.course.credits}학점, {demo.course.grade})
               </p>
               <p className="mt-1 text-lg font-bold">이 과목을 포기하면</p>
-              <div className="mt-2 divide-y divide-surface">
+              <div className="mt-2 divide-y divide-ink/10">
                 <Compare label="직전 학기 평점" before={demo.gpa.before} after={demo.gpa.after} decimals={2} tone="primary" />
                 <Compare label="국가장학금 이수학점" before={demo.national.creditsBefore} after={demo.national.creditsAfter} suffix="학점" tone="fail" />
               </div>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-surface pt-3">
+              <div className="mt-3 flex flex-wrap gap-2 border-t border-ink/10 pt-3">
                 <StatusBadge status={demo.national.after} label="국가장학금 미충족" />
                 <StatusBadge status="ok" label="교내장학금 영향 없음" />
               </div>
@@ -123,7 +123,7 @@ export default function Onboarding() {
           </button>
           <p className="text-center text-sm text-ink-soft lg:text-left">학교 계정은 묻지 않아요. 입력한 내용은 이 기기에만 저장돼요.</p>
         </div>
-        <footer className="mt-8 flex flex-col items-center gap-3 border-t border-surface pt-6 lg:col-span-2 lg:mt-14 lg:flex-row lg:justify-between">
+        <footer className="mt-8 flex flex-col items-center gap-3 border-t border-ink/10 pt-6 lg:col-span-2 lg:mt-14 lg:flex-row lg:justify-between">
           <div className="flex flex-col items-center gap-2 lg:flex-row lg:gap-4">
             <HufsSignature className="h-8" />
             <p className="text-center text-xs text-ink-soft lg:text-left">2026 AI 캠퍼스 바이브코딩 경진대회 출품작 · 학생 팀이 만든 서비스예요</p>
@@ -162,7 +162,7 @@ export default function Onboarding() {
   const q = questions[step - 1];
 
   return (
-    <main id="main" className="flex flex-1 flex-col px-6 pt-5 pb-8 md:mx-auto md:my-10 md:min-h-[40rem] md:w-full md:max-w-xl md:flex-none md:self-center md:rounded-3xl md:border md:border-surface md:p-10">
+    <main id="main" className="flex flex-1 flex-col px-6 pt-5 pb-8 md:mx-auto md:my-10 md:min-h-[40rem] md:w-full md:max-w-xl md:flex-none md:self-center md:rounded-[2rem] md:bg-white/85 md:p-10 md:shadow-[0_10px_40px_rgb(0_45_86/0.1)] md:backdrop-blur-xl">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -175,7 +175,7 @@ export default function Onboarding() {
         >
           <Icon name="chevronLeft" className="h-6 w-6" />
         </button>
-        <div role="progressbar" aria-label="입력 진행" aria-valuemin={0} aria-valuemax={STEPS} aria-valuenow={step} className="h-3 flex-1 overflow-hidden rounded-full bg-surface/60">
+        <div role="progressbar" aria-label="입력 진행" aria-valuemin={0} aria-valuemax={STEPS} aria-valuenow={step} className="h-3 flex-1 overflow-hidden rounded-full bg-ink/10">
           <motion.div className="h-full rounded-full bg-primary" initial={false} animate={{ width: `${(step / STEPS) * 100}%` }} transition={spring} />
         </div>
         <span className="text-sm font-bold text-ink-soft">
@@ -238,7 +238,7 @@ export default function Onboarding() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="과목 이름으로 찾기 (예: 영어학)"
-                  className="min-h-14 w-full rounded-2xl bg-surface-soft px-4 text-lg placeholder:text-ink-soft"
+                  className="glass min-h-14 w-full rounded-full px-5 text-lg placeholder:text-ink-soft"
                 />
               </label>
 
@@ -248,7 +248,7 @@ export default function Onboarding() {
                     <li key={c.id}>
                       <button
                         type="button"
-                        className="flex min-h-14 w-full items-center justify-between rounded-2xl bg-primary-tint px-4 text-left font-bold"
+                        className="flex min-h-14 w-full cursor-pointer items-center justify-between rounded-3xl bg-primary-tint px-4 text-left font-bold"
                         onClick={() => {
                           setPicked((ps) => [...ps, { id: c.id, grade: "B+", semester: ps.at(-1)?.semester ?? 1 }]);
                           setQuery("");
@@ -280,7 +280,7 @@ export default function Onboarding() {
                       const c = name(p.id);
                       if (!c) return null;
                       return (
-                        <li key={p.id} className="flex items-center gap-2 rounded-2xl border border-surface p-3">
+                        <li key={p.id} className="flex items-center gap-2 rounded-3xl bg-white p-3 shadow-[0_1px_2px_rgb(0_45_86/0.05)]">
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-bold">{c.name}</p>
                             <p className="text-sm text-ink-soft">

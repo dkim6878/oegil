@@ -39,7 +39,7 @@ npm run build   # 배포용 빌드
 | `src/lib/boo.ts` | BooPose 매핑. 상황별 공식 포즈와 움직임을 여기서 바꿉니다. |
 | `src/lib/profile.ts` | 학생 프로필을 브라우저(localStorage)에만 저장합니다. |
 | `src/components/` | Boo, 상태 배지, 카드, 근거 보기 등 공용 화면 조각 |
-| `src/app/` | 화면: `/` 입력, `/results` 졸업요건, `/forfeit` 학점포기 미리 보기, `/scholarships` 맞춤 장학금, `/chat` AI 상담, `/play` 부랑 놀기, `/admin` 팀 검수 화면 |
+| `src/app/` | 화면: `/` 입력, `/results` 졸업요건, `/forfeit` 학점포기 미리 보기, `/scholarships` 맞춤 장학금, `/chat` AI 상담, `/admin` 팀 검수 화면 |
 | `src/app/globals.css` | 디자인 토큰 (한국외대 공식 색상) |
 | `public/boo/` | 공식 Boo 이미지 (`360/`은 공식 360° 이미지). 수정하지 않고 그대로 사용합니다. |
 | `src/lib/motion.ts` | 움직임 설정 (스프링, 던지는 속도 계산) |

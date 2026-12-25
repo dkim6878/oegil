@@ -27,15 +27,6 @@ The sample student gives up a D in a two-credit writing course. Their semester G
 
 ## How it decides
 
-```mermaid
-flowchart LR
-    A["Your courses<br/>(kept in the browser)"] --> B["Rules<br/>src/lib/rules.ts"]
-    S["School notices<br/>(quote, link, date checked)"] --> B
-    B --> C["Met / Not met /<br/>Needs checking"]
-    B --> D["Spreadsheets for<br/>people to check"]
-    C --> E["Screens and chat"]
-```
-
 - **Rules do the math.** Every verdict comes from plain functions, and the screens only explain the result.
 - **When it doesn't know, it says so.** Missing information shows as "needs checking" (확인 필요), never as a pass.
 - **Every result shows its source:** the sentence from the notice, a link, and the date it was last checked.

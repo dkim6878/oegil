@@ -55,6 +55,6 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4, Tesseract.js, SQLit
 
 ## Credits
 
-Entered in the 2026 HUFS AI Campus vibe-coding contest by a student team. Minseo Kim built the app with Claude Code.
+Entered in the 2026 HUFS AI Campus vibe-coding contest by a student team. Minseo Kim built the app with AI coding tools.
 
 This isn't an official HUFS service. Boo©한국외국어대학교 지식출판콘텐츠원. The Boo images and the HUFS logo belong to the university and can't be reused from here.

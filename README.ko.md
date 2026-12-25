@@ -36,7 +36,7 @@ git add -A && git commit -m "무엇을 바꿨는지 한 줄"
 git push -u origin HEAD            # 4. GitHub에 올리기
 ```
 
-올린 뒤 GitHub 저장소 페이지에서 **Compare & pull request**를 눌러 합치기 요청(PR)을 만들고, 다른 팀원 한 명이 본 뒤 **Merge**합니다. Claude Code를 쓴다면 "새 브랜치에서 작업하고 PR 올려 줘"라고 하면 위 과정을 대신 해 줍니다.
+올린 뒤 GitHub 저장소 페이지에서 **Compare & pull request**를 눌러 합치기 요청(PR)을 만들고, 다른 팀원 한 명이 본 뒤 **Merge**합니다. AI 코딩 도구를 쓴다면 "새 브랜치에서 작업하고 PR 올려 줘"라고 하면 위 과정을 대신 해 줍니다.
 
 ### 지킬 것
 
